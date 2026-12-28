@@ -5,9 +5,10 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import type { SampleKind } from "@/lib/data/actions";
-import { setSample } from "@/lib/data/actions";
+import { putCorrectedImage, setSample } from "@/lib/data/actions";
 import { LISTING_ID } from "@/lib/data/seed";
 import { resetEverything } from "@/lib/data/store";
+import { filesOf, workingVersion } from "@/lib/derive";
 import { useApp } from "./app-state";
 
 const FILLS: [SampleKind, string][] = [
@@ -24,6 +25,10 @@ export function DemoControls() {
   const ref = useRef<HTMLDetailsElement>(null);
   const [asking, setAsking] = useState(false);
   const reviewer = path.startsWith("/review");
+  // While someone fixes an ad with an image, offer a corrected one to put in.
+  const fixing = data && path.match(/^\/marketer\/ads\/([^/]+)\/(check|fix)$/)?.[1];
+  const working = fixing && data.ads[fixing] ? workingVersion(data, data.ads[fixing]) : undefined;
+  const image = working && filesOf(data!, working).find((f) => f.kind === "image");
 
   const close = () => {
     if (ref.current) ref.current.open = false;
@@ -70,6 +75,23 @@ export function DemoControls() {
               <Link href="/review" onClick={close}>Reviewer</Link>
             </div>
           </section>
+          {fixing && image && (
+            <section>
+              <b>On this screen</b>
+              <div className="cp-row">
+                <button
+                  type="button"
+                  onClick={() => {
+                    putCorrectedImage(fixing, image.id);
+                    say("The image was replaced with a corrected one");
+                    close();
+                  }}
+                >
+                  Swap in a corrected image
+                </button>
+              </div>
+            </section>
+          )}
           <section>
             <b>Fill in a sample ad</b>
             <div className="cp-row">

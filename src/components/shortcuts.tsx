@@ -37,7 +37,8 @@ export function Shortcuts({ list }: { list: Shortcut[] }) {
     const press = (e: KeyboardEvent) => {
       if (e.defaultPrevented || e.repeat || document.querySelector("dialog[open]")) return;
       const send = (e.metaKey || e.ctrlKey) && e.key === "Enter";
-      if (!send && (e.metaKey || e.ctrlKey || e.altKey)) return;
+      // Enter by itself belongs to whatever has focus.
+      if (!send && (e.key === "Enter" || e.metaKey || e.ctrlKey || e.altKey)) return;
       const inField = typing(e.target);
       if (e.key === "?" && !inField) {
         e.preventDefault();
