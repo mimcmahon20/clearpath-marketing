@@ -9,6 +9,7 @@ import { FileDrop } from "@/components/file-drop";
 import { HistoryButton } from "@/components/history";
 import { AdMeta } from "@/components/icons";
 import { Field, MissingAd, StatusLine } from "@/components/parts";
+import { NumberField } from "@/components/number-field";
 import { NextSteps, SentBar } from "@/components/sent";
 import { Shell } from "@/components/shell";
 import { Shortcuts } from "@/components/shortcuts";
@@ -18,7 +19,7 @@ import { MAX_WORDS } from "@/lib/check/shared";
 import { markFixed, newId, readyToSend, replyTo, sendAd, setWords, startNextVersion, swapFile } from "@/lib/data/actions";
 import { store } from "@/lib/data/store";
 import { commentsOn, filesOf, getVersion, sentVersion, workingVersion } from "@/lib/derive";
-import { cleanValue, FIELD_LABELS, paymentTerms } from "@/lib/rules";
+import { cleanValue, paymentTerms } from "@/lib/rules";
 import { squash } from "@/lib/text";
 import type { AdFile, Comment } from "@/lib/types";
 
@@ -30,6 +31,7 @@ export function FixScreen() {
   const { data, say } = useApp();
   const { busy, run } = useCheck(id);
   const [swapping, setSwapping] = useState<string | null>(null);
+  const [badNumbers, setBadNumbers] = useState(false);
 
   const ad = data?.ads[id];
   const start = Boolean(data && ad?.status === "changes" && !workingVersion(data, ad));
@@ -54,7 +56,7 @@ export function FixScreen() {
   const fixed = comments.filter((c) => c.markedFixed).length;
   const left = comments.length - fixed;
   const tooLong = version.words.length > MAX_WORDS;
-  const ready = !left && !busy && !tooLong && Boolean(version.words.trim() || files.length);
+  const ready = !left && !badNumbers && !busy && !tooLong && Boolean(version.words.trim() || files.length);
 
   const send = async () => {
     if (!ready) return;
@@ -80,7 +82,7 @@ export function FixScreen() {
         ) : (
           <>
             <div>
-              <b role="status">{busy ? "Running the automatic check" : count}</b>
+              <b role="status">{busy ? "Running the automatic check" : badNumbers ? "Check the loan numbers before you send." : count}</b>
               <p className="cp-small cp-muted">The automatic check runs again when you send.</p>
             </div>
             <button type="button" className={`cp-btn${ready || busy ? " cp-btn-main" : ""}`} disabled={!ready && !busy} aria-busy={busy} title="Ctrl or ⌘ + Enter" onClick={() => void send()}>
@@ -176,7 +178,7 @@ export function FixScreen() {
               <h2 className="heading">What the reviewer asked for</h2>
               <div>
                 {comments.map((c, i) => (
-                  <Asked key={c.id} comment={c} n={i + 1} words={version.words} busy={busy} onWords={(w) => setWords(id, w)} />
+                  <Asked key={c.id} comment={c} n={i + 1} words={version.words} busy={busy} onWords={(w) => setWords(id, w)} onBad={setBadNumbers} />
                 ))}
               </div>
             </section>
@@ -187,7 +189,7 @@ export function FixScreen() {
   );
 }
 
-function Asked({ comment, n, words, busy, onWords }: { comment: Comment; n: number; words: string; busy: boolean; onWords: (words: string) => void }) {
+function Asked({ comment, n, words, busy, onWords, onBad }: { comment: Comment; n: number; words: string; busy: boolean; onWords: (words: string) => void; onBad: (bad: boolean) => void }) {
   const [reply, setReply] = useState<string | null>(null);
   const terms = useMemo(() => paymentTerms(words), [words]);
   // A comment on a payment gets the two numbers it needs, and they go straight into the ad.
@@ -202,7 +204,7 @@ function Asked({ comment, n, words, busy, onWords }: { comment: Comment; n: numb
       <span className="cp-num">{n}</span>
       <Where comment={comment} />
       <p>{comment.text}</p>
-      {onPayment && <Terms start={terms} onPut={(m, a) => onWords(terms.put(m, a))} busy={busy} />}
+      {onPayment && <Terms start={terms} onPut={(m, a) => onWords(terms.put(m, a))} busy={busy} onBad={onBad} />}
       {comment.replies.map((r) => (
         <p key={r.at}>
           <b>You:</b> {r.text}
@@ -236,23 +238,32 @@ function Asked({ comment, n, words, busy, onWords }: { comment: Comment; n: numb
   );
 }
 
-function Terms({ start, onPut, busy }: { start: { months: string; apr: string }; onPut: (months: string, apr: string) => void; busy: boolean }) {
+function Terms({ start, onPut, busy, onBad }: { start: { months: string; apr: string }; onPut: (months: string, apr: string) => void; busy: boolean; onBad: (bad: boolean) => void }) {
   const [months, setMonths] = useState(start.months);
   const [apr, setApr] = useState(start.apr);
+  const [seen, setSeen] = useState(start);
+  // The words can be edited by hand too, and then the boxes follow them.
+  if (seen.months !== start.months || seen.apr !== start.apr) {
+    setSeen(start);
+    if (cleanValue("months", months) !== start.months) setMonths(start.months);
+    if (cleanValue("apr", apr) !== start.apr) setApr(start.apr);
+  }
+  // Both boxes may stay empty, but what is typed in them must be what the ad says.
+  const begun = Boolean(months || apr || start.months);
+  const bad = begun && (cleanValue("months", months) === null || cleanValue("apr", apr) === null);
+  useEffect(() => {
+    onBad(bad);
+    return () => onBad(false);
+  }, [bad, onBad]);
   const put = (m: string, a: string) => {
     const [cm, ca] = [cleanValue("months", m), cleanValue("apr", a)];
     if (cm && ca) onPut(cm, ca);
   };
-  const wrong = (f: "months" | "apr", v: string) => (v.trim() && cleanValue(f, v) === null ? "Use a plain number." : undefined);
   return (
     <>
       <div className="app-numbers">
-        <Field label={FIELD_LABELS.months} error={wrong("months", months)}>
-          {(p) => <input {...p} className="cp-input" type="text" inputMode="numeric" autoComplete="off" disabled={busy} value={months} onChange={(e) => (setMonths(e.target.value), put(e.target.value, apr))} />}
-        </Field>
-        <Field label={FIELD_LABELS.apr} error={wrong("apr", apr)}>
-          {(p) => <input {...p} className="cp-input" type="text" inputMode="decimal" autoComplete="off" disabled={busy} value={apr} onChange={(e) => (setApr(e.target.value), put(months, e.target.value))} />}
-        </Field>
+        <NumberField field="months" disabled={busy} value={months} onChange={(v) => (setMonths(v), put(v, apr))} needed={begun} />
+        <NumberField field="apr" disabled={busy} value={apr} onChange={(v) => (setApr(v), put(months, v))} needed={begun} />
       </div>
       <p className="cp-small cp-muted">These go straight into your ad.</p>
     </>

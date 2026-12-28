@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyFix, cleanValue, fillFix, passedChecks, runRules, stillThere } from "@/lib/rules";
+import { applyFix, cleanValue, fillFix, numberProblem, passedChecks, runRules, stillThere, typedNumber } from "@/lib/rules";
 import type { Product, RuleId } from "@/lib/types";
 
 const check = (product: Product, text: string) => runRules(product, [{ id: "words", text }]);
@@ -173,6 +173,8 @@ it("accepts a fix of one promise while another is still open", () => {
 
 it("checks the numbers a marketer types", () => {
   expect(cleanValue("months", " 36 ")).toBe("36");
+  expect(cleanValue("months", "036")).toBe("36");
+  expect(cleanValue("apr", "0.5")).toBe("0.5");
   expect(cleanValue("months", "36.5")).toBeNull();
   expect(cleanValue("apr", "11.99%")).toBe("11.99");
   expect(cleanValue("apr", "0")).toBe("0");
@@ -185,4 +187,22 @@ it("tells a saving from a payment", () => {
   expect(check("loan", "Save time. Pay $500 a month.").map((f) => f.quote)).toEqual(["$500 a month"]);
   expect(check("loan", "Save now with loans from $199 a month.")).toHaveLength(1);
   expect(check("mortgage", "New government program helps homeowners save $500 a month.").map((f) => f.rule)).toEqual(["government"]);
+});
+
+it("a number box refuses anything that isn't a number", () => {
+  expect(typedNumber("months", "36")).toBe("36");
+  expect(typedNumber("months", "36 months")).toBeNull();
+  expect(typedNumber("months", "3.5")).toBeNull();
+  expect(typedNumber("apr", "11.")).toBe("11.");
+  expect(typedNumber("apr", " 11.99% ")).toBe("11.99");
+  for (const bad of ["abc", "-5", "1e5", "11,99", "1.2.3"]) expect(typedNumber("apr", bad)).toBeNull();
+  expect(typedNumber("apr", "")).toBe("");
+});
+
+it("a number that is out of range says what would work", () => {
+  expect(numberProblem("months", "")).toBeUndefined();
+  expect(numberProblem("months", "36")).toBeUndefined();
+  expect(numberProblem("months", "900")).toBe("Use 1 to 480 months.");
+  expect(numberProblem("apr", "120")).toBe("Use a rate from 0 to 100.");
+  expect(numberProblem("later", "0")).toBe("Use a rate above 0, up to 100.");
 });
