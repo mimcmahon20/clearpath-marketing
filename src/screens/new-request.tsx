@@ -12,7 +12,7 @@ import { ErrorText, Field, MissingAd, Need, Radios, Steps } from "@/components/p
 import { Shell } from "@/components/shell";
 import { Shortcuts } from "@/components/shortcuts";
 import { MAX_FILES, MAX_WORDS } from "@/lib/check/shared";
-import { deleteDraft, saveDraft, sampleForm, type AdForm, type SampleKind } from "@/lib/data/actions";
+import { deleteDraft, saveDraft, sampleForm, saveTourAd, type AdForm, type SampleKind } from "@/lib/data/actions";
 import { addDays, toDay } from "@/lib/dates";
 import { filesOf, getVersion } from "@/lib/derive";
 import { PLACEMENTS, PRODUCTS, PUBLISHERS } from "@/lib/labels";
@@ -69,7 +69,7 @@ function initial(data: Data, id: string | undefined, sample: SampleKind | null):
     const { name, product, productOther, placement, placementOther, publisherKind, publisherName, launchDate } = data.ads[id];
     return { name, product, productOther, placement, placementOther, publisherKind, publisherName, launchDate, words: v?.words ?? "", files: filesOf(data, v) };
   }
-  return sample && ["mistakes", "clean", "trick"].includes(sample) ? sampleForm(sample, addDays(toDay(new Date()), 14)) : BLANK;
+  return sample && ["mistakes", "clean", "trick", "tour"].includes(sample) ? sampleForm(sample, addDays(toDay(new Date()), sample === "tour" ? 7 : 14)) : BLANK;
 }
 
 function RequestForm({ data, id, sample }: { data: Data; id?: string; sample: SampleKind | null }) {
@@ -95,7 +95,11 @@ function RequestForm({ data, id, sample }: { data: Data; id?: string; sample: Sa
     first?.scrollIntoView({ block: "center", behavior: "smooth" });
   });
 
-  const save = () => saveDraft({ ...form, name: form.name.trim() || "Ad with no name yet", words: form.words.trim() }, id);
+  const rulesOnly = sample === "tour" || Boolean(id && data.ads[id]?.tour);
+  const save = () => {
+    const done = { ...form, name: form.name.trim() || "Ad with no name yet", words: form.words.trim() };
+    return sample === "tour" && !id ? saveTourAd(done) : saveDraft(done, id);
+  };
   const check = () => {
     setTried(true);
     if (Object.keys(bad).length) {
@@ -113,7 +117,7 @@ function RequestForm({ data, id, sample }: { data: Data; id?: string; sample: Sa
         <>
           <div>
             <b>Next: automatic check</b>
-            <p className="cp-small cp-muted">Your ad is sent to Anthropic’s Claude to be checked.</p>
+            <p className="cp-small cp-muted">{rulesOnly ? "For the tour, only our fixed rules read this ad." : "Your ad is sent to Anthropic’s Claude to be checked."}</p>
           </div>
           {id && (
             <button
@@ -139,7 +143,7 @@ function RequestForm({ data, id, sample }: { data: Data; id?: string; sample: Sa
           >
             Save as draft
           </button>
-          <button type="button" className="cp-btn cp-btn-main" onClick={check}>
+          <button type="button" className="cp-btn cp-btn-main" data-tour="check-ad" onClick={check}>
             Check my ad
           </button>
         </>
@@ -157,7 +161,7 @@ function RequestForm({ data, id, sample }: { data: Data; id?: string; sample: Sa
       </div>
       <div className="app-cols" ref={page}>
         <div style={{ flex: "1 1 440px" }}>
-          <section className="cp-card cp-stack">
+          <section className="cp-card cp-stack" data-tour="about">
             <h2 className="heading">About the ad</h2>
             <Field label="Name of the ad" need={!!bad.name} error={err.name}>
               {(p) => <input {...p} className="cp-input" type="text" maxLength={90} aria-required value={form.name} onChange={(e) => set({ name: e.target.value })} />}

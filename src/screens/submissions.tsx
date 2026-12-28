@@ -12,6 +12,7 @@ import { Empty } from "@/components/parts";
 import { Shell } from "@/components/shell";
 import { daysUntil, relativeDay, shortDay } from "@/lib/dates";
 import { commentsOn, sentVersion, standing, workingVersion } from "@/lib/derive";
+import { useTourStep } from "@/lib/tour/state";
 import type { Ad, Data } from "@/lib/types";
 
 const TABS = [
@@ -57,6 +58,7 @@ function happening(data: Data, ad: Ad, now: number): Cell {
 
 export function Submissions() {
   const { data, now } = useApp();
+  const touring = useTourStep() === "start";
   const router = useRouter();
   const wanted = useSearchParams().get("tab");
   const [open, setOpen] = useState<string | null>(null);
@@ -106,7 +108,7 @@ export function Submissions() {
     <Shell side="marketer" title="My submissions">
       <div className="app-top">
         <h1 className="title">My submissions</h1>
-        <Link className="cp-btn cp-btn-main" href="/marketer/new">
+        <Link className="cp-btn cp-btn-main" data-tour="new-request" href={touring ? "/marketer/new?sample=tour" : "/marketer/new"}>
           <Plus className="cp-i" aria-hidden />
           New request
         </Link>

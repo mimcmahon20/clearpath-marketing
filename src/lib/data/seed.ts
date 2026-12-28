@@ -116,6 +116,8 @@ const once = (id: string, name: string, product: Product, launch: number, sent: 
   return { id, name, product, launch, ...spec, rounds: [{ sent, decided, words, image, kept, fixed }] };
 };
 
+export const JANUARY_ID = "january-rate";
+
 const SPECS: Spec[] = [
   listing("waiting"),
   {
@@ -134,7 +136,7 @@ const SPECS: Spec[] = [
     ],
   },
   {
-    id: "january-rate",
+    id: JANUARY_ID,
     name: "January rate email",
     product: "loan",
     placement: "email",
@@ -416,6 +418,9 @@ export function build(spec: Spec, now: number): Rows {
   };
   return { ad, versions, files, comments, events };
 }
+
+/** A sample ad as it was on the first visit. */
+export const sampleSpec = (id: string): Spec => SPECS.find((s) => s.id === id)!;
 
 export function seed(now: number): Data {
   const data: Data = {

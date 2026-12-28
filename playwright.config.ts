@@ -17,7 +17,7 @@ export default defineConfig({
   use: { channel: process.env.PW_CHANNEL, trace: "retain-on-failure" },
   projects: [
     { name: "desktop", use: { ...devices["Desktop Chrome"], channel: process.env.PW_CHANNEL, baseURL: `http://localhost:${WITH_CLAUDE}` }, testIgnore: /no-key/ },
-    { name: "phone", use: { ...devices["Pixel 7"], channel: process.env.PW_CHANNEL, baseURL: `http://localhost:${WITH_CLAUDE}` }, testMatch: /loop|screens/ },
+    { name: "phone", use: { ...devices["Pixel 7"], channel: process.env.PW_CHANNEL, baseURL: `http://localhost:${WITH_CLAUDE}` }, testMatch: /loop|screens|tour/ },
     { name: "no-key", use: { ...devices["Desktop Chrome"], channel: process.env.PW_CHANNEL, baseURL: `http://localhost:${NO_KEY}` }, testMatch: /no-key/ },
   ],
   webServer: [

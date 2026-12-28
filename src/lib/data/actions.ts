@@ -4,7 +4,7 @@ import { applyFix, runRules } from "../rules";
 import { locate, squash } from "../text";
 import type { Ad, AdFile, Answer, CheckRun, Comment, Data, Finding, PendingDecision, Product, Version } from "../types";
 import { versionId } from "../types";
-import { build, listing, LISTING_ID, sampleFile } from "./seed";
+import { build, JANUARY_ID, listing, LISTING_ID, sampleFile, sampleSpec } from "./seed";
 import { transact, type Tx } from "./store";
 
 export const newId = () => crypto.randomUUID().slice(0, 13);
@@ -440,25 +440,48 @@ function dropAd(tx: Tx, id: string) {
   tx.drop("ads", id);
 }
 
-export function setSample(stage: "waiting" | "changes" | "approved") {
+function putSample(spec: Parameters<typeof build>[0]) {
   transact((tx) => {
-    dropAd(tx, LISTING_ID);
-    const rows = build(listing(stage), tx.now);
+    dropAd(tx, spec.id);
+    const rows = build(spec, tx.now);
     tx.put("ads", rows.ad);
     rows.versions.forEach((r) => tx.put("versions", r));
     rows.files.forEach((r) => tx.put("files", r));
     rows.comments.forEach((r) => tx.put("comments", r));
     rows.events.forEach((r) => tx.put("events", r));
-    tx.settings({ skipped: tx.data.settings.skipped.filter((id) => id !== LISTING_ID) });
+    tx.settings({ skipped: tx.data.settings.skipped.filter((id) => id !== spec.id) });
   });
 }
 
-export type SampleKind = "mistakes" | "clean" | "trick";
+export const setSample = (stage: "waiting" | "changes" | "approved") => putSample(listing(stage));
+export const resetJanuary = () => putSample(sampleSpec(JANUARY_ID));
+
+/** The guided tour's own draft. It takes the place of the sample ad and never touches anyone's own ads. */
+export function saveTourAd(form: AdForm): string {
+  return transact((tx) => {
+    const { words, files, ...details } = form;
+    dropAd(tx, LISTING_ID);
+    tx.put("ads", { ...details, id: LISTING_ID, status: "draft", version: 1, createdAt: tx.now, updatedAt: tx.now, tour: true });
+    files.forEach((f) => tx.put("files", f));
+    tx.put("versions", { id: versionId(LISTING_ID, 1), adId: LISTING_ID, number: 1, words, fileIds: files.map((f) => f.id), findings: [], check: null });
+    return LISTING_ID;
+  });
+}
+
+export type SampleKind = "mistakes" | "clean" | "trick" | "tour";
 
 export function sampleForm(kind: SampleKind, launchDate: string): AdForm {
   const base = { product: "loan", productOther: "", placement: "website", placementOther: "", publisherKind: "partner", publisherName: "BestLoanList", launchDate } as const;
   // The picture is read for real, as it would be for anyone's own file.
   const file = (sample: Parameters<typeof sampleFile>[1], name: string): AdFile => ({ ...sampleFile(newId(), sample, name), text: "", readBy: null });
+  // Its picture comes already read, so the check answers at once and always finds the same two things.
+  if (kind === "tour")
+    return {
+      ...base,
+      name: "BestLoanList “best personal loans” listing",
+      words: "You’re pre-approved for up to $25,000! Pay just $199 a month. Apply in minutes.",
+      files: [sampleFile(newId(), "listing-old-logo", "listing-image.png")],
+    };
   if (kind === "mistakes")
     return {
       ...base,

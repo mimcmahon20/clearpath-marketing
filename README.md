@@ -10,6 +10,13 @@ _The automatic check, here running on its fixed rules alone._
 
 ## Try it in two minutes
 
+The quickest way in is the guided tour. It runs on the real screens with one sample ad, and you can end it at any step.
+
+- **[Take the reviewer tour](https://clearpath-marketing.vercel.app/?tour=reviewer)** (6 steps)
+- **[Take the marketer tour](https://clearpath-marketing.vercel.app/?tour=marketer)** (7 steps)
+
+Both also start from the home page and from Demo controls. To look around by yourself instead:
+
 1. Open the app and choose **I’m a marketer**.
 2. Open **Demo controls** at the top right and pick **Loan ad with mistakes**. The form fills itself in.
 3. Press **Check my ad**. Each finding shows the exact words, the reason and, where there is one, a suggested fix.
@@ -110,5 +117,6 @@ Next.js 16, React 19 and TypeScript, deployed on Vercel.
 | `src/lib/rules.ts` | The fixed rules |
 | `src/lib/check` | How Claude is asked, and how its answers are filtered and combined |
 | `src/lib/data` | Browser storage, actions and sample ads |
+| `src/lib/tour` | The guided tour’s steps and layout. `src/components/tour.tsx` draws it |
 | `tests` | Unit tests |
 | `e2e` | Browser tests, including a slow, busy or broken Claude |

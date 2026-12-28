@@ -19,6 +19,8 @@ interface Props {
   others: Finding[];
   file?: AdFile;
   busy: boolean;
+  /** Opens the box for a reason with this already typed, for the guided tour. */
+  tourReason?: string;
 }
 
 export function FindingCard(props: Props) {
@@ -31,10 +33,10 @@ const Why = ({ finding }: { finding: Finding }) => (
   </p>
 );
 
-function Open({ adId, finding, n, product, text, others, file, busy }: Props) {
-  const [mode, setMode] = useState<"asking" | "keeping" | "replacing">("asking");
+function Open({ adId, finding, n, product, text, others, file, busy, tourReason }: Props) {
+  const [mode, setMode] = useState<"asking" | "keeping" | "replacing">(tourReason ? "keeping" : "asking");
   const [values, setValues] = useState<FixValues>({});
-  const [reason, setReason] = useState("");
+  const [reason, setReason] = useState(tourReason ?? "");
   const [error, setError] = useState("");
   const { fix } = finding;
   const inFile = finding.source !== "words";
@@ -61,7 +63,7 @@ function Open({ adId, finding, n, product, text, others, file, busy }: Props) {
   };
 
   return (
-    <section className="cp-finding is-open" aria-label={`Finding ${n}`}>
+    <section className="cp-finding is-open" aria-label={`Finding ${n}`} data-tour={`finding-${n}`}>
       <div className="cp-finding-body">
         <h2 className="heading">
           {n}. {finding.title}
@@ -94,19 +96,19 @@ function Open({ adId, finding, n, product, text, others, file, busy }: Props) {
         )}
         <Why finding={finding} />
         {mode === "keeping" ? (
-          <>
+          <div className={tourReason ? "tour-spot" : "app-plain"} data-tour="reason">
             <Field label="Why are you keeping yours?" hint="The reviewer will see this." error={error}>
-              {(p) => <input {...p} className="cp-input" type="text" autoFocus maxLength={300} value={reason} onChange={(e) => setReason(e.target.value)} onKeyDown={(e) => e.key === "Enter" && !e.metaKey && !e.ctrlKey && keep()} />}
+              {(p) => <input {...p} className="cp-input" type="text" autoFocus={!tourReason} maxLength={300} value={reason} onChange={(e) => setReason(e.target.value)} onKeyDown={(e) => e.key === "Enter" && !e.metaKey && !e.ctrlKey && keep()} />}
             </Field>
             <div className="cp-actions">
-              <button type="button" className="cp-btn" onClick={keep}>
+              <button type="button" className="cp-btn" data-tour="save-reason" onClick={keep}>
                 Save my reason
               </button>
               <button type="button" className="cp-btn cp-btn-quiet" onClick={() => to("asking")}>
                 Cancel
               </button>
             </div>
-          </>
+          </div>
         ) : mode === "replacing" ? (
           <>
             <FileDrop text="Drop the new file here, or" onAdd={([f]) => swapFile(adId, finding.source, f)} />
@@ -127,7 +129,7 @@ function Open({ adId, finding, n, product, text, others, file, busy }: Props) {
               ) : (
                 <>
                   {fix && (
-                    <button type="button" className="cp-btn" disabled={busy} onClick={take}>
+                    <button type="button" className="cp-btn" disabled={busy} data-tour="use-fix" onClick={take}>
                       {fix.after ? "Use this fix" : "Take them out"}
                     </button>
                   )}

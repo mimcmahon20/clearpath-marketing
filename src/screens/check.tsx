@@ -14,14 +14,17 @@ import { NextSteps, SentBar } from "@/components/sent";
 import { Shell } from "@/components/shell";
 import { earnedTip, Key, Shortcuts } from "@/components/shortcuts";
 import { useCheck } from "@/components/use-check";
+import { useTourStep } from "@/lib/tour/state";
 import { MAX_WORDS } from "@/lib/check/shared";
 import { readyToSend, sendAd, setFileText, setWords } from "@/lib/data/actions";
 import { filesOf, sentVersion, workingVersion } from "@/lib/derive";
 import { passedChecks } from "@/lib/rules";
+import { TOUR_REASON } from "@/lib/tour/steps";
 import { locate } from "@/lib/text";
 import type { BasicReason, Finding } from "@/lib/types";
 
 const WHY_BASIC: Record<BasicReason, string> = {
+  tour: "For the tour, only our fixed rules read this ad. Claude reads your own ads too.",
   "no-key": "The full check isn’t set up here, so only our fixed rules looked at your ad.",
   limit: "The full check is busy right now, so only our fixed rules looked at your ad.",
   slow: "The full check took too long, so only our fixed rules looked at your ad.",
@@ -42,6 +45,7 @@ export function CheckScreen() {
   const { data, say } = useApp();
   const { busy, run } = useCheck(id);
   const [draft, setDraft] = useState<string | null>(null);
+  const touring = useTourStep() === "keep";
 
   const ad = data?.ads[id];
   const working = data && ad ? workingVersion(data, ad) : undefined;
@@ -120,7 +124,7 @@ export function CheckScreen() {
             <Link className="cp-btn" href={again ? `/marketer/ads/${id}/fix` : `/marketer/new?ad=${id}`}>
               Back to edit
             </Link>
-            <button type="button" className={`cp-btn${ready ? " cp-btn-main" : ""}`} disabled={!ready} onClick={send} title="Ctrl or ⌘ + Enter">
+            <button type="button" className={`cp-btn${ready ? " cp-btn-main" : ""}`} disabled={!ready} data-tour="send" onClick={send} title="Ctrl or ⌘ + Enter">
               <Send className="cp-i" aria-hidden />
               {again ? `Send version ${version.number}` : "Send to compliance"}
             </button>
@@ -208,7 +212,7 @@ export function CheckScreen() {
                   <Info className="cp-i" aria-hidden />
                   <p>
                     {WHY_BASIC[check.reason ?? "error"]}{" "}
-                    {check.reason !== "no-key" && (
+                    {check.reason !== "no-key" && check.reason !== "tour" && (
                       <button type="button" className="app-link" onClick={() => void run()}>
                         Try the full check again
                       </button>
@@ -218,7 +222,8 @@ export function CheckScreen() {
               )}
               {findings.map((f, i) => (
                 <FindingCard
-                  key={f.id}
+                  key={touring && !f.answer ? `${f.id}:tour` : f.id}
+                  tourReason={touring ? TOUR_REASON : undefined}
                   adId={id}
                   finding={f}
                   n={i + 1}

@@ -9,6 +9,7 @@ import { putCorrectedImage, setSample } from "@/lib/data/actions";
 import { LISTING_ID } from "@/lib/data/seed";
 import { resetEverything } from "@/lib/data/store";
 import { filesOf, workingVersion } from "@/lib/derive";
+import { startTour, type TourSide } from "@/lib/tour/state";
 import { useApp } from "./app-state";
 
 const FILLS: [SampleKind, string][] = [
@@ -51,6 +52,10 @@ export function DemoControls() {
     };
   }, []);
 
+  const tour = (side: TourSide) => {
+    close();
+    startTour(side);
+  };
   const stage = (to: "waiting" | "changes" | "approved", place: string, text: string) => {
     clearUndo();
     setSample(to);
@@ -67,6 +72,17 @@ export function DemoControls() {
           Demo controls
         </summary>
         <div>
+          <section>
+            <b>Guided tour</b>
+            <div className="cp-row">
+              <button type="button" disabled={!data} onClick={() => tour("marketer")}>
+                As a marketer
+              </button>
+              <button type="button" disabled={!data} onClick={() => tour("reviewer")}>
+                As a reviewer
+              </button>
+            </div>
+          </section>
           <section>
             <b>Go to</b>
             <div className="cp-row">

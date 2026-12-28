@@ -32,6 +32,7 @@ interface AppState {
   notes: Note[];
   offerUndo(toast: Omit<UndoToast, "id">): void;
   clearUndo(): void;
+  clearMessages(): void;
   say(text: string, mail?: boolean): void;
   dismiss(id: number): void;
 }
@@ -53,6 +54,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     setNotes((all) => [...all.filter((n) => n.mail).slice(-2), { id, text, mail }]);
   }, []);
   const clearUndo = useCallback(() => setUndo(null), []);
+  const clearMessages = useCallback(() => (setUndo(null), setNotes([])), []);
   const offerUndo = useCallback((toast: Omit<UndoToast, "id">) => setUndo({ ...toast, id: ++ids }), []);
 
   useEffect(() => {
@@ -81,8 +83,8 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   }, [next, say]);
 
   const value = useMemo(
-    () => ({ data, kept, now, undo, notes, offerUndo, clearUndo, say, dismiss }),
-    [data, kept, now, undo, notes, offerUndo, clearUndo, say, dismiss],
+    () => ({ data, kept, now, undo, notes, offerUndo, clearUndo, clearMessages, say, dismiss }),
+    [data, kept, now, undo, notes, offerUndo, clearUndo, clearMessages, say, dismiss],
   );
   return <Context.Provider value={value}>{children}</Context.Provider>;
 }

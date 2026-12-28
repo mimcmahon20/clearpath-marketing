@@ -17,6 +17,7 @@ import { Verdicts, Where } from "@/components/verdicts";
 import { addComment, decisionState, openAd, removeComment, setSkipped, skipAd } from "@/lib/data/actions";
 import { filesOf, getVersion, reviewQueue, sentVersion, whyShown } from "@/lib/derive";
 import { diffWords, locate } from "@/lib/text";
+import { useTourStep } from "@/lib/tour/state";
 import type { Ad, AdFile, Comment, Data, Finding, Version } from "@/lib/types";
 
 const SAVED = ["Put the loan terms right next to the payment.", "Please use the current logo.", "Don’t promise approval. Say “see if you prequalify”."];
@@ -32,6 +33,7 @@ export function Review() {
 
 function ReviewQueue({ wanted }: { wanted: string | null }) {
   const { data, now, offerUndo } = useApp();
+  const touring = useTourStep() !== null;
   const router = useRouter();
   const [at, setAt] = useState(wanted);
   const [moved, setMoved] = useState(false);
@@ -82,7 +84,7 @@ function ReviewQueue({ wanted }: { wanted: string | null }) {
         </Empty>
       </Shell>
     );
-  const place = wanted === ad.id ? "picked" : moved ? "next" : "first";
+  const place = wanted === ad.id && !(touring && ad === queue[0]) ? "picked" : moved ? "next" : "first";
   return <ReviewOne key={ad.id} data={data} ad={ad} left={queue.length} why={whyShown(data, ad, place, now)} onNext={() => go(null)} onUndo={back} onSkip={skip} />;
 }
 
@@ -109,7 +111,10 @@ function ReviewOne({ data, ad, left, why, onNext, onUndo, onSkip }: { data: Data
   const version = sentVersion(data, ad)!;
   const files = filesOf(data, version);
   const { mine, earlier, unmarked, notFixed } = decisionState(data, ad);
-  const [composer, setComposer] = useState<Composer>({ mode: "closed" });
+  const step = useTourStep();
+  const [chosen, setComposer] = useState<Composer>({ mode: "closed" });
+  // The tour opens the saved comments itself, and takes them away again when it ends.
+  const composer: Composer = step === "comment" && chosen.mode === "closed" && !mine.length ? { mode: "saved" } : chosen;
   const [need, setNeed] = useState(false);
   const words = useRef<HTMLElement | null>(null);
   const card = useRef<HTMLElement>(null);
@@ -123,7 +128,7 @@ function ReviewOne({ data, ad, left, why, onNext, onUndo, onSkip }: { data: Data
     setNeed(false);
     setComposer((c) => ({ mode: "writing", anchor, text: c.mode === "writing" && c.text ? c.text : text }));
     // Where the page is one column, the comment box is far below the ad.
-    requestAnimationFrame(() => card.current?.scrollIntoView({ block: "nearest", behavior: "smooth" }));
+    if (!step) requestAnimationFrame(() => card.current?.scrollIntoView({ block: "nearest", behavior: "smooth" }));
   };
   const commentOnPicked = () => {
     const picked = pickedWords(words.current, version.words);
@@ -178,13 +183,13 @@ function ReviewOne({ data, ad, left, why, onNext, onUndo, onSkip }: { data: Data
         ]}
       />
       <RejectDialog ad={ad} decision={decision} />
-      <div className="cp-left app-left">
+      <div className="cp-left app-left" data-tour="top">
         <span role="status">
           {left} {left === 1 ? "ad" : "ads"} left to review
         </span>
         <Link href="/review/all">See all ads</Link>
       </div>
-      <div className="app-top">
+      <div className="app-top" data-tour="top">
         <div>
           <h1 className="title">{ad.name}</h1>
           <AdMeta ad={ad} version from />
@@ -203,7 +208,7 @@ function ReviewOne({ data, ad, left, why, onNext, onUndo, onSkip }: { data: Data
       </div>
       <div className="app-cols">
         <div className="app-stay" style={{ flex: "3 1 440px" }}>
-          <section className="cp-card cp-stack" aria-label="The ad" onMouseUp={() => setTimeout(commentOnPicked)}>
+          <section className="cp-card cp-stack" aria-label="The ad" data-tour="ad" onMouseUp={() => setTimeout(commentOnPicked)}>
             <AdView words={version.words} files={files} marks={marks} onPicture={() => write({ kind: "image" })} wordsRef={(el) => void (words.current = el)} />
             <p className="cp-small cp-muted">{pictured(files) ? (version.words ? "Select any words, or the image, to comment." : "Select the image to comment.") : "Select any words to comment."}</p>
             {files.map((f) => (
@@ -220,7 +225,7 @@ function ReviewOne({ data, ad, left, why, onNext, onUndo, onSkip }: { data: Data
             </section>
           )}
           <CheckCard version={version} kept={kept} />
-          <section className="cp-card cp-stack" ref={card}>
+          <section className="cp-card cp-stack" data-tour="comments" ref={card}>
             <h2 className="heading">Your comments</h2>
             {mine.length > 0 ? (
               <div>
@@ -256,8 +261,8 @@ function ReviewOne({ data, ad, left, why, onNext, onUndo, onSkip }: { data: Data
             {composer.mode === "saved" && (
               <div className="cp-stack app-tight">
                 <b>Saved comments</b>
-                {SAVED.map((text) => (
-                  <button key={text} type="button" className="cp-btn app-saved" onClick={() => write({ kind: "ad" }, text)}>
+                {SAVED.map((text, i) => (
+                  <button key={text} type="button" data-tour={i ? undefined : "saved"} className="cp-btn app-saved" onClick={() => write({ kind: "ad" }, text)}>
                     {text}
                   </button>
                 ))}
@@ -273,10 +278,10 @@ function ReviewOne({ data, ad, left, why, onNext, onUndo, onSkip }: { data: Data
                 {composer.anchor.kind === "words" && <p className="cp-quote">“{composer.anchor.quote}”</p>}
                 {composer.anchor.kind === "image" && <p className="cp-muted">On the image</p>}
                 <Field label="Your comment">
-                  {(p) => <textarea {...p} className="cp-input" rows={3} autoFocus maxLength={1000} value={composer.text} onChange={(e) => setComposer({ ...composer, text: e.target.value })} />}
+                  {(p) => <textarea {...p} className="cp-input" rows={3} autoFocus={!step} maxLength={1000} value={composer.text} onChange={(e) => setComposer({ ...composer, text: e.target.value })} />}
                 </Field>
                 <div className="cp-row">
-                  <button type="button" className="cp-btn" disabled={!composer.text.trim()} onClick={save}>
+                  <button type="button" className="cp-btn" disabled={!composer.text.trim()} data-tour="add-comment" onClick={save}>
                     Add comment
                     {data.settings.shortcuts && <Key>⌘↵</Key>}
                   </button>
@@ -325,7 +330,7 @@ function Changed({ ad, old, version, data }: { ad: Ad; old: Version; version: Ve
   const swapped = !sameFiles(filesOf(data, old), filesOf(data, version));
   const resent = ad.version > 1;
   return (
-    <section className="cp-card cp-stack">
+    <section className="cp-card cp-stack" data-tour="changed">
       <h2 className="heading">{resent ? "What changed" : "What changed since it was approved"}</h2>
       {old.words === version.words ? (
         <p>{swapped ? "The words stayed the same." : "Nothing changed. The words and files are the same."}</p>
@@ -348,7 +353,7 @@ function Changed({ ad, old, version, data }: { ad: Ad; old: Version; version: Ve
 function CheckCard({ version, kept }: { version: Version; kept: Finding[] }) {
   const fixed = version.findings.length - kept.length;
   return (
-    <section className="cp-card cp-stack">
+    <section className="cp-card cp-stack" data-tour="kept">
       {kept.length ? (
         <span className="cp-status is-changes">
           <Flag className="cp-i" aria-hidden />

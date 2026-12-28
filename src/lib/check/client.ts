@@ -83,9 +83,13 @@ export async function checkAd(product: Product, words: string, files: AdFile[]):
     return { run: { key, at, mode: "full" }, findings: answer.findings, texts: answer.texts, readBy: "claude" };
   }
 
-  const reason: BasicReason = answer.reason ?? "error";
+  return { ...(await checkByRules(product, words, files, answer.reason ?? "error")), run: { key, at, mode: "basic", reason: answer.reason ?? "error" } };
+}
+
+/** The fixed rules alone, without asking Claude. */
+export async function checkByRules(product: Product, words: string, files: AdFile[], reason: BasicReason): Promise<CheckResult> {
   const texts: Record<string, string> = {};
   for (const f of files) texts[f.id] = f.readBy ? f.text : await readPictures(await picturesOf(f)).catch(() => "");
   const sources = [{ id: "words", text: words }, ...files.map((f) => ({ id: f.id, text: texts[f.id] }))];
-  return { run: { key, at, mode: "basic", reason }, findings: runRules(product, sources), texts, readBy: "browser" };
+  return { run: { key: crypto.randomUUID(), at: Date.now(), mode: "basic", reason }, findings: runRules(product, sources), texts, readBy: "browser" };
 }
