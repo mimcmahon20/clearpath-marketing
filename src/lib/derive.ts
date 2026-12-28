@@ -63,6 +63,10 @@ export function byUrgency(data: Data, now: number) {
   };
 }
 
+/** Statuses that wait on the marketer: finish it, or fix it. */
+export const NEEDS_MARKETER: readonly Ad["status"][] = ["draft", "changes"];
+export const needsMarketer = (data: Data) => Object.values(data.ads).filter((ad) => NEEDS_MARKETER.includes(ad.status));
+
 /** Ads that need a decision, most urgent first. One the reviewer just decided is already gone. */
 export function waitingAds(data: Data, now: number): Ad[] {
   return Object.values(data.ads)
