@@ -1,5 +1,6 @@
 "use client";
 
+import { CircleCheck, RefreshCw, Timer, TriangleAlert, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { useApp } from "@/components/app-state";
 import { HistoryButton } from "@/components/history";
@@ -30,11 +31,11 @@ export function Dashboard() {
   if (!data) return <Shell side="reviewer" title="Dashboard">{null}</Shell>;
   const m = metrics(data, now);
   const days = m.days !== null && m.days < 1 ? `${Math.max(1, Math.round(m.days * 24))} hours` : one(m.days, " days");
-  const stats: [string, string, string][] = [
-    ["Time to a decision", days, "Average, from sent to decided"],
-    ["Rounds per ad", one(m.rounds), "1.0 means no ad goes back"],
-    ["Approved first time", m.firstTime === null ? "None yet" : `${Math.round(m.firstTime * 100)}%`, "No changes needed"],
-    ["At risk of launching late", String(m.atRisk.length), "Not approved, launches within 7 days"],
+  const stats: [LucideIcon, string, string, string][] = [
+    [Timer, "Time to a decision", days, "Average, from sent to decided"],
+    [RefreshCw, "Rounds per ad", one(m.rounds), "1.0 means no ad goes back"],
+    [CircleCheck, "Approved first time", m.firstTime === null ? "None yet" : `${Math.round(m.firstTime * 100)}%`, "No changes needed"],
+    [TriangleAlert, "At risk of launching late", String(m.atRisk.length), "Not approved, launches within 7 days"],
   ];
   return (
     <Shell side="reviewer" title="Dashboard">
@@ -48,9 +49,9 @@ export function Dashboard() {
       </div>
       <section className="cp-card cp-stack">
         <dl className="cp-stats">
-          {stats.map(([label, value, note]) => (
+          {stats.map(([Icon, label, value, note]) => (
             <div key={label}>
-              <dt>{label}</dt>
+              <dt className="app-with-icon"><Icon className="cp-i" aria-hidden />{label}</dt>
               <dd>{value}</dd>
               <dd>{note}</dd>
             </div>

@@ -7,21 +7,20 @@ import { FilePicture } from "@/components/ad-view";
 import { useApp } from "@/components/app-state";
 import { DecisionButtons, RejectDialog, useDecision } from "@/components/decision";
 import { HistoryButton } from "@/components/history";
+import { AdMeta } from "@/components/icons";
 import { DiffText, MissingAd } from "@/components/parts";
 import { Shell } from "@/components/shell";
 import { Shortcuts } from "@/components/shortcuts";
 import { Verdicts } from "@/components/verdicts";
 import { decisionState, openAd } from "@/lib/data/actions";
-import { shortDay } from "@/lib/dates";
 import { filesOf, getVersion, sentVersion } from "@/lib/derive";
-import { productLabel, publisherLabel } from "@/lib/labels";
 import { diffWords } from "@/lib/text";
 import type { Version } from "@/lib/types";
 
 export function Changes() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
-  const { data, now } = useApp();
+  const { data } = useApp();
   const ad = data?.ads[id];
   const after = data && ad ? sentVersion(data, ad) : undefined;
   const before = data && ad && ad.version > 1 ? getVersion(data, id, ad.version - 1) : undefined;
@@ -92,9 +91,7 @@ export function Changes() {
       <div className="app-top">
         <div>
           <h1 className="title">{ad.name}</h1>
-          <p className="cp-muted">
-            {productLabel(ad)} · Version {ad.version} · From {publisherLabel(ad)} · Launches {shortDay(ad.launchDate, now)}
-          </p>
+          <AdMeta ad={ad} version from />
         </div>
         <div className="cp-row">
           <HistoryButton ad={ad} />

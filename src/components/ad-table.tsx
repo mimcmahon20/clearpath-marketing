@@ -1,6 +1,6 @@
 "use client";
 
-import { Search } from "lucide-react";
+import { Search, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState, type ReactNode } from "react";
 import { productLabel, PRODUCTS } from "@/lib/labels";
@@ -8,6 +8,7 @@ import { squash } from "@/lib/text";
 import type { Ad, Product } from "@/lib/types";
 import { Dropdown } from "./dropdown";
 import { HistoryDialog } from "./history";
+import { ProductName } from "./icons";
 import { Empty } from "./parts";
 
 const PAGE = 25;
@@ -21,7 +22,9 @@ export interface Column {
 
 export interface Cell {
   text: ReactNode;
+  icon?: LucideIcon;
   small?: string;
+  smallIcon?: LucideIcon;
   tone?: string;
 }
 
@@ -99,7 +102,7 @@ export function AdTable({ rows, columns, first, sorts, empty }: { rows: TableRow
                         </RowAction>
                       </b>
                       <small>
-                        {productLabel(ad)}
+                        <ProductName ad={ad} />
                         {versioned ? (
                           <>
                             {" · "}
@@ -114,8 +117,14 @@ export function AdTable({ rows, columns, first, sorts, empty }: { rows: TableRow
                     </th>
                     {cells.map((c, i) => (
                       <td key={columns[i].head} data-head={columns[i].plain ? undefined : columns[i].head}>
-                        {c.text}
-                        {c.small && <small className={c.tone}>{c.small}</small>}
+                        <WithIcon icon={c.icon} tone={c.tone}>
+                          {c.text}
+                        </WithIcon>
+                        {c.small && (
+                          <small className={c.tone}>
+                            <WithIcon icon={c.smallIcon}>{c.small}</WithIcon>
+                          </small>
+                        )}
                       </td>
                     ))}
                     <td>
@@ -148,6 +157,16 @@ export function AdTable({ rows, columns, first, sorts, empty }: { rows: TableRow
       )}
       <HistoryDialog ad={history} onClose={() => setHistory(null)} />
     </>
+  );
+}
+
+function WithIcon({ icon: Icon, tone, children }: { icon?: LucideIcon; tone?: string; children: ReactNode }) {
+  if (!Icon) return children;
+  return (
+    <span className="app-with-icon">
+      <Icon className={`cp-i${tone ? ` ${tone}` : ""}`} aria-hidden />
+      <span>{children}</span>
+    </span>
   );
 }
 

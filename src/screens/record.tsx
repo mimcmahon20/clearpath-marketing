@@ -1,18 +1,20 @@
 "use client";
 
+import { CalendarDays, Globe, UserCheck } from "lucide-react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { ApprovalStatus } from "@/components/ad-dialog";
 import { AdView, FoundWords } from "@/components/ad-view";
 import { useApp } from "@/components/app-state";
 import { CopyWords } from "@/components/copy-words";
+import { AdMeta } from "@/components/icons";
 import { VersionHistory } from "@/components/history";
 import { Empty, MissingAd } from "@/components/parts";
 import { Shell } from "@/components/shell";
 import { Where } from "@/components/verdicts";
 import { longDay } from "@/lib/dates";
 import { commentsOn, filesOf, getVersion, sentVersion, standing } from "@/lib/derive";
-import { allowedOn, productLabel, publisherLabel } from "@/lib/labels";
+import { allowedOn } from "@/lib/labels";
 import type { Ad, Data } from "@/lib/types";
 
 /** What was approved, by whom, for how long and how it got there: what an auditor asks for. */
@@ -44,9 +46,7 @@ export function Record() {
       <div className="app-top">
         <div>
           <h1 className="title">{ad.name}</h1>
-          <p className="cp-muted">
-            {productLabel(ad)} · Version {ad.version} · From {publisherLabel(ad)}
-          </p>
+          <AdMeta ad={ad} version from launches={false} />
           <p className="app-status">
             <ApprovalStatus ad={ad} />
           </p>
@@ -76,15 +76,15 @@ export function Record() {
             <h2 className="heading">Approval</h2>
             <dl className="app-facts">
               <div>
-                <dt>Approved by</dt>
+                <dt className="app-with-icon"><UserCheck className="cp-i" aria-hidden />Approved by</dt>
                 <dd>Compliance reviewer, {longDay(ad.approvedAt!)}</dd>
               </div>
               <div>
-                <dt>Can run until</dt>
+                <dt className="app-with-icon"><CalendarDays className="cp-i" aria-hidden />Can run until</dt>
                 <dd>{longDay(ad.runsUntil!)}</dd>
               </div>
               <div>
-                <dt>Allowed on</dt>
+                <dt className="app-with-icon"><Globe className="cp-i" aria-hidden />Allowed on</dt>
                 <dd>{allowedOn(ad)}</dd>
               </div>
             </dl>

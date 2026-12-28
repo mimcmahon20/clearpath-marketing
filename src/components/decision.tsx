@@ -1,5 +1,6 @@
 "use client";
 
+import { Check, Flag, X } from "lucide-react";
 import { useState, type MouseEvent } from "react";
 import { decide, decisionState, undoDecision } from "@/lib/data/actions";
 import { store } from "@/lib/data/store";
@@ -79,15 +80,18 @@ export function DecisionButtons({ data, ad, decision, strict }: { data: Data; ad
   const clicked = (e: MouseEvent) => e.detail > 0;
   return (
     <>
-      <button type="button" className="cp-btn cp-btn-reject" onClick={() => decision.setRejecting(true)}>
+      <button type="button" className="cp-btn cp-btn-reject app-decide" onClick={() => decision.setRejecting(true)}>
+        <X className="cp-i" aria-hidden />
         Reject
         {on && <Key>X</Key>}
       </button>
-      <button type="button" className={`cp-btn${canAsk ? " cp-btn-main" : ""}`} disabled={strict && !canAsk} onClick={(e) => decision.make("changes", clicked(e))}>
+      <button type="button" className={`cp-btn app-decide${canAsk ? " cp-btn-main" : ""}`} disabled={strict && !canAsk} onClick={(e) => decision.make("changes", clicked(e))}>
+        <Flag className="cp-i" aria-hidden />
         Request changes
         {on && <Key>R</Key>}
       </button>
-      <button type="button" className={`cp-btn${canApprove && !canAsk ? " cp-btn-main" : ""}`} disabled={!canApprove} onClick={(e) => decision.make("approved", clicked(e))}>
+      <button type="button" className={`cp-btn app-decide${canApprove && !canAsk ? " cp-btn-main" : ""}`} disabled={!canApprove} onClick={(e) => decision.make("approved", clicked(e))}>
+        <Check className="cp-i" aria-hidden />
         Approve
         {on && <Key>A</Key>}
       </button>

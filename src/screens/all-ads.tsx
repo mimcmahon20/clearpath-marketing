@@ -1,8 +1,10 @@
 "use client";
 
+import { Eye, GitCompare } from "lucide-react";
 import Link from "next/link";
 import { AdTable, type TableRow } from "@/components/ad-table";
 import { useApp } from "@/components/app-state";
+import { RISK_ICON, TURN_ICON } from "@/components/icons";
 import { Empty } from "@/components/parts";
 import { Shell } from "@/components/shell";
 import { daysUntil, relativeDay, shortDay } from "@/lib/dates";
@@ -24,9 +26,9 @@ export function AllAds() {
           versioned: true,
           cells: [
             { text: publisherLabel(ad) },
-            { text: risk },
-            { text: shortDay(ad.launchDate, now), ...(n <= 7 && { small: n < 0 ? "Date has passed" : relativeDay(ad.launchDate, now), tone: n < 0 ? "is-rejected" : n <= 2 ? "is-changes" : "" }) },
-            { text: ad.version > 1 ? "Changes only" : "First look" },
+            { text: risk, icon: RISK_ICON[risk], tone: risk === "High" ? "is-rejected" : risk === "Medium" ? "is-changes" : "is-approved" },
+            { text: shortDay(ad.launchDate, now), ...(n <= 7 && { small: n < 0 ? "Date has passed" : relativeDay(ad.launchDate, now), smallIcon: TURN_ICON.soon, tone: n < 0 ? "is-rejected" : n <= 2 ? "is-changes" : "" }) },
+            ad.version > 1 ? { text: "Changes only", icon: GitCompare } : { text: "First look", icon: Eye },
           ],
           action: { label: "Open", href: `/review?ad=${ad.id}` },
         };

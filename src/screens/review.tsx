@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Columns2, Flag, MessageSquarePlus } from "lucide-react";
+import { Check, Columns2, Flag, Info, MessageSquarePlus, SkipForward } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -8,15 +8,14 @@ import { AdView, FoundWords, type Mark } from "@/components/ad-view";
 import { useApp } from "@/components/app-state";
 import { DecisionButtons, RejectDialog, useDecision } from "@/components/decision";
 import { HistoryButton } from "@/components/history";
+import { AdMeta } from "@/components/icons";
 import { BeforeAfter, Empty, ErrorText, Field } from "@/components/parts";
 import { pickedWords } from "@/components/pick-words";
 import { Shell } from "@/components/shell";
 import { earnedTip, Key, Shortcuts } from "@/components/shortcuts";
 import { Verdicts, Where } from "@/components/verdicts";
 import { addComment, decisionState, openAd, removeComment, setSkipped, skipAd } from "@/lib/data/actions";
-import { shortDay } from "@/lib/dates";
 import { filesOf, getVersion, reviewQueue, sentVersion, whyShown } from "@/lib/derive";
-import { productLabel, publisherLabel } from "@/lib/labels";
 import { diffWords, locate } from "@/lib/text";
 import type { Ad, AdFile, Comment, Data, Finding, Version } from "@/lib/types";
 
@@ -107,7 +106,6 @@ function Shortcutless() {
 }
 
 function ReviewOne({ data, ad, left, why, onNext, onUndo, onSkip }: { data: Data; ad: Ad; left: number; why: string; onNext: () => void; onUndo: (id: string) => void; onSkip: (clicked: boolean) => void }) {
-  const { now } = useApp();
   const version = sentVersion(data, ad)!;
   const files = filesOf(data, version);
   const { mine, earlier, unmarked, notFixed } = decisionState(data, ad);
@@ -189,15 +187,14 @@ function ReviewOne({ data, ad, left, why, onNext, onUndo, onSkip }: { data: Data
       <div className="app-top">
         <div>
           <h1 className="title">{ad.name}</h1>
-          <p className="cp-muted">
-            {productLabel(ad)} · Version {ad.version} · From {publisherLabel(ad)} · Launches {shortDay(ad.launchDate, now)}
-          </p>
-          <p className="app-status">{why}</p>
+          <AdMeta ad={ad} version from />
+          <p className="app-status app-with-icon"><Info className="cp-i" aria-hidden /><span>{why}</span></p>
         </div>
         <div className="cp-row">
           <HistoryButton ad={ad} />
           {left > 1 && (
             <button type="button" className="cp-btn" onClick={(e) => onSkip(e.detail > 0)}>
+              <SkipForward className="cp-i" aria-hidden />
               Skip for now
               {data.settings.shortcuts && <Key>S</Key>}
             </button>
