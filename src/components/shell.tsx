@@ -28,8 +28,9 @@ export function Shell({ side, title, bar, children, wide = true }: { side?: keyo
   }, [title]);
 
   const links = side ? NAV[side] : [];
-  // The deepest link that holds this page is the current one.
-  const current = [...links].sort((a, b) => b[0].length - a[0].length).find(([href]) => path === href || path.startsWith(`${href}/`))?.[0];
+  // The deepest link that holds this page is the current one. An approval record belongs to the library.
+  const at = path.endsWith("/record") ? "/review/library" : path;
+  const current = [...links].sort((a, b) => b[0].length - a[0].length).find(([href]) => at === href || at.startsWith(`${href}/`))?.[0];
 
   return (
     <>

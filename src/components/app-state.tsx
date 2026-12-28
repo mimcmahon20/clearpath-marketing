@@ -110,10 +110,16 @@ export function usePausable(toast: UndoToast, onEnd: () => void) {
     timer.current = setTimeout(onEnd, left.current);
   }, [onEnd, stop]);
 
+  const { adId } = toast;
   useEffect(() => {
+    const why = reasons.current;
     run();
-    return stop;
-  }, [run, stop]);
+    return () => {
+      stop();
+      // Another message took this one's place while it was held, so its time goes on without it.
+      if (why.size && adId) moveDeadline(adId, Date.now() + left.current);
+    };
+  }, [run, stop, adId]);
 
   const hold = (reason: string, on: boolean) => {
     const was = reasons.current.size > 0;
