@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect } from "react";
-import { FilePicture } from "@/components/ad-view";
+import { FilePicture, PartLabel, partsOf } from "@/components/ad-view";
 import { useApp } from "@/components/app-state";
 import { DecisionButtons, RejectDialog, useDecision } from "@/components/decision";
 import { HistoryButton } from "@/components/history";
@@ -54,21 +54,26 @@ export function Changes() {
         ? `The marketer kept ${kept} ${kept === 1 ? "warning" : "warnings"} from the automatic check.`
         : "The automatic check found nothing new.";
 
-  const side = (v: Version, label: string, which: "before" | "after") => (
+  const side = (v: Version, label: string, which: "before" | "after") => {
+    const about = partsOf(ad, v.words, filesOf(data, v));
+    return (
     <div>
       <h2 className="heading">
         {label} (version {v.number})
       </h2>
+      {about && <PartLabel>{about.file}</PartLabel>}
       {filesOf(data, v).map((f) => (
         <FilePicture key={f.id} file={f} />
       ))}
+      {about && <PartLabel>{about.words}</PartLabel>}
       {v.words && (
         <p className="cp-ad-words app-lines">
           <DiffText parts={parts} side={which} />
         </p>
       )}
     </div>
-  );
+    );
+  };
 
   return (
     <Shell

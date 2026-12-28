@@ -1,9 +1,11 @@
 "use client";
 /* eslint-disable @next/next/no-img-element -- these are the marketer's own files, held in the browser */
 
-import { ChevronDown, FileText } from "lucide-react";
+import { ChevronDown, FileText, Info } from "lucide-react";
 import { Fragment, useState, type ReactNode } from "react";
-import type { AdFile, SourceId } from "@/lib/types";
+import { wordsLabel } from "@/lib/labels";
+import { shownIn } from "@/lib/text";
+import type { Ad, AdFile, SourceId } from "@/lib/types";
 
 export interface Mark {
   source: SourceId;
@@ -96,14 +98,45 @@ export function FilePicture({ file, onClick }: { file: AdFile; onClick?: () => v
   );
 }
 
+/** Says what the image and the words are to each other, so nobody has to wonder why they differ. */
+export function partsOf(ad: Pick<Ad, "placement">, words: string, files: AdFile[]) {
+  const seen = files.filter((f) => f.kind !== "script");
+  if (!words.trim() || !seen.length) return null;
+  const what = seen.length > 1 ? "files" : whatFile(seen[0]);
+  // Until something has read the file, we can't tell.
+  if (seen.some((f) => f.readBy === null)) return { file: `The ${what}`, words: "The words", note: null };
+  const shown = shownIn(words, seen.map((f) => f.text).join("\n"));
+  if (shown === "all") return { file: "The whole ad", words: `The words in the ${what}`, note: null };
+  // The browser's own reader misses words, so it can't say that some are missing.
+  const unsure = seen.some((f) => f.readBy === "browser");
+  // A post often repeats its image's headline.
+  const partly = shown === "some" && ad.placement !== "social";
+  return {
+    file: `The ${what}`,
+    words: unsure || partly ? "The ad’s words" : wordsLabel(ad.placement).replace("image", what),
+    note: partly && !unsure ? `The ${what} ${seen.length > 1 ? "show" : "shows"} some of these words, but not all. If it should match the text, it needs replacing.` : null,
+  };
+}
+
+export const PartNote = ({ children }: { children: ReactNode }) => (
+  <div className="app-note">
+    <Info className="cp-i" aria-hidden />
+    <p>{children}</p>
+  </div>
+);
+
+export const PartLabel = ({ children }: { children: ReactNode }) => <p className="cp-small cp-muted app-part">{children}</p>;
+
 /** One ad as a borrower would see it: its files, then its words. */
-export function AdView({ words, files, marks = [], onPicture, wordsRef, slot }: { words: string; files: AdFile[]; marks?: Mark[]; onPicture?: () => void; wordsRef?: (el: HTMLElement | null) => void; slot?: ReactNode }) {
+export function AdView({ ad, words, files, marks = [], onPicture, wordsRef, slot }: { ad: Pick<Ad, "placement">; words: string; files: AdFile[]; marks?: Mark[]; onPicture?: () => void; wordsRef?: (el: HTMLElement | null) => void; slot?: ReactNode }) {
+  const parts = partsOf(ad, words, files);
   return (
     <>
-      {files.map((f) => {
+      {files.map((f, i) => {
         const mine = marks.filter((m) => m.source === f.id);
         return (
           <Fragment key={f.id}>
+            {parts && i === 0 && <PartLabel>{parts.file}</PartLabel>}
             <FilePicture file={f} onClick={onPicture} />
             {(mine.length > 0 || f.kind === "script") && f.text && (
               <p className="cp-quote app-lines">
@@ -113,12 +146,14 @@ export function AdView({ words, files, marks = [], onPicture, wordsRef, slot }: 
           </Fragment>
         );
       })}
+      {parts && !slot && <PartLabel>{parts.words}</PartLabel>}
       {slot ??
         (words && (
           <p className="cp-ad-words app-lines" ref={wordsRef}>
             <MarkedText text={words} marks={marks.filter((m) => m.source === "words")} />
           </p>
         ))}
+      {parts?.note && !slot && <PartNote>{parts.note}</PartNote>}
     </>
   );
 }

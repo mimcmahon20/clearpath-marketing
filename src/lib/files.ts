@@ -129,6 +129,24 @@ export async function shrink(picture: Blob): Promise<string> {
   throw new Error("The picture is too big to send");
 }
 
+/** A gray copy. The reader skips colored words, such as red on cream, that it reads fine in gray. */
+async function inGray(picture: Blob): Promise<HTMLCanvasElement> {
+  const bitmap = await createImageBitmap(picture);
+  const canvas = document.createElement("canvas");
+  canvas.width = bitmap.width;
+  canvas.height = bitmap.height;
+  const ctx = canvas.getContext("2d")!;
+  ctx.fillStyle = "#fff";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.drawImage(bitmap, 0, 0);
+  bitmap.close();
+  const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height);
+  const { data } = pixels;
+  for (let i = 0; i < data.length; i += 4) data[i] = data[i + 1] = data[i + 2] = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
+  ctx.putImageData(pixels, 0, 0);
+  return canvas;
+}
+
 /** Reads pictures in the browser, for when Claude can't. */
 export async function readPictures(pictures: Blob[]): Promise<string> {
   const { createWorker, PSM } = await import("tesseract.js");
@@ -143,7 +161,7 @@ export async function readPictures(pictures: Blob[]): Promise<string> {
     await worker.setParameters({ tessedit_pageseg_mode: PSM.SPARSE_TEXT });
     const out: string[] = [];
     for (const picture of pictures) {
-      const { data } = await worker.recognize(picture);
+      const { data } = await worker.recognize(await inGray(picture));
       out.push(data.text);
     }
     return out.join("\n").split("\n").map((l) => l.trim()).filter((l) => /[\p{L}\d]/u.test(l)).join("\n").slice(0, MAX_WORDS);

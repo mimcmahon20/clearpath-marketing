@@ -154,6 +154,7 @@ export function CheckScreen() {
           <section className="cp-card cp-stack">
             <h2 className="heading">Your ad{again ? ` (version ${version.number})` : ""}</h2>
             <AdView
+              ad={ad}
               words={version.words}
               files={files}
               marks={sent ? [] : marksFor(findings, texts, (f) => !f.answer)}

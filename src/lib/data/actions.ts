@@ -1,5 +1,6 @@
 import { addMonths, toDay } from "../dates";
 import { DECISION_MS, commentsOn, filesOf, getVersion, sentVersion, workingVersion } from "../derive";
+import { dropTwins, foldTwins, surfaceTwins } from "../check/twins";
 import { applyFix, runRules } from "../rules";
 import { locate, squash } from "../text";
 import type { Ad, AdFile, Answer, CheckRun, Comment, Data, Finding, PendingDecision, Product, Version } from "../types";
@@ -76,11 +77,11 @@ export function saveFindings(adId: string, check: CheckRun, found: Finding[], te
     }
     const earlier = [...w.v.findings, ...(getVersion(tx.data, adId, w.v.number - 1)?.findings ?? [])];
     const findings = found.map((f) => {
-      const kept = earlier.find((o) => o.answer?.kind === "kept" && o.rule === f.rule && squash(o.quote) === squash(f.quote));
+      const kept = earlier.find((o) => o.answer?.kind === "kept" && o.rule === f.rule && (o.source === "words") === (f.source === "words") && squash(o.quote) === squash(f.quote));
       return kept ? { ...f, answer: kept.answer } : f;
     });
     const has = (f: Finding) => findings.some((n) => n.rule === f.rule && n.source === f.source && squash(n.quote) === squash(f.quote));
-    const settled = w.v.findings.filter((f) => f.answer && f.answer.kind !== "kept" && !has(f));
+    const settled = w.v.findings.filter((f) => f.answer && f.answer.kind !== "kept" && !has(f)).map((f) => ({ ...f, also: undefined }));
     tx.put("versions", { ...w.v, check, findings: [...settled, ...findings] });
   });
 }
@@ -126,7 +127,7 @@ export function setWords(adId: string, words: string) {
   transact((tx) => {
     const w = working(tx, adId);
     if (!w || w.v.words === words) return;
-    tx.put("versions", { ...w.v, words, findings: w.v.check ? reconcile(w.v.findings, productOf(w.ad), "words", words) : w.v.findings });
+    tx.put("versions", { ...w.v, words, findings: w.v.check ? surfaceTwins(reconcile(w.v.findings, productOf(w.ad), "words", words)) : w.v.findings });
     tx.put("ads", { ...w.ad, updatedAt: tx.now });
   });
 }
@@ -138,7 +139,7 @@ export function setFileText(adId: string, fileId: string, text: string) {
     const file = tx.data.files[fileId];
     if (!w || !file) return;
     tx.put("files", { ...file, text, readBy: "person" });
-    if (w.v.check) tx.put("versions", { ...w.v, findings: reconcile(w.v.findings, productOf(w.ad), fileId, text) });
+    if (w.v.check) tx.put("versions", { ...w.v, findings: foldTwins(reconcile(dropTwins(w.v.findings, fileId), productOf(w.ad), fileId, text), w.v.words) });
   });
 }
 
@@ -146,7 +147,7 @@ export function answerFinding(adId: string, findingId: string, answer: Answer | 
   transact((tx) => {
     const w = working(tx, adId);
     if (!w) return;
-    tx.put("versions", { ...w.v, findings: w.v.findings.map((f) => (f.id === findingId ? { ...f, answer } : f)) });
+    tx.put("versions", { ...w.v, findings: surfaceTwins(w.v.findings.map((f) => (f.id === findingId ? { ...f, answer } : f))) });
   });
 }
 
@@ -159,7 +160,7 @@ export function takeFix(adId: string, findingId: string, after: string): boolean
     const words = applyFix(w.v.words, f.fix.before, after);
     if (words === null) return false;
     const findings = w.v.findings.map((x) => (x.id === findingId ? { ...x, answer: { kind: "fixed" as const, after } } : x));
-    tx.put("versions", { ...w.v, words, findings: reconcile(findings, productOf(w.ad), "words", words) });
+    tx.put("versions", { ...w.v, words, findings: surfaceTwins(reconcile(findings, productOf(w.ad), "words", words)) });
     return true;
   });
 }
@@ -173,7 +174,7 @@ export function reopenFinding(adId: string, findingId: string) {
     const back = f.answer?.kind === "fixed" && f.answer.after && f.fix ? applyFix(w.v.words, f.answer.after, f.fix.before) : null;
     const words = back ?? w.v.words;
     const findings = w.v.findings.map((x) => (x.id === findingId ? { ...x, answer: null } : x));
-    tx.put("versions", { ...w.v, words, findings: back ? reconcile(findings, productOf(w.ad), "words", words) : findings });
+    tx.put("versions", { ...w.v, words, findings: surfaceTwins(back ? reconcile(findings, productOf(w.ad), "words", words) : findings) });
   });
 }
 
@@ -190,7 +191,7 @@ export function swapFile(adId: string, oldId: string | null, file: AdFile | null
       ...w.v,
       fileIds: ids,
       check: null,
-      findings: w.v.findings.map((f) => (f.source === oldId ? { ...f, answer: { kind: "own" as const } } : f)),
+      findings: dropTwins(w.v.findings, oldId ?? "").map((f) => (f.source === oldId ? { ...f, answer: { kind: "own" as const } } : f)),
     });
     tx.put("ads", { ...w.ad, updatedAt: tx.now });
   });

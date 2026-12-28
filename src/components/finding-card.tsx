@@ -95,6 +95,7 @@ function Open({ adId, finding, n, product, text, others, file, busy, tourReason 
           </div>
         )}
         <Why finding={finding} />
+        {finding.also?.length ? <p className="cp-small cp-muted">A file with this ad says this too, so it needs the same fix.</p> : null}
         {mode === "keeping" ? (
           <div className={tourReason ? "tour-spot" : "app-plain"} data-tour="reason">
             <Field label="Why are you keeping yours?" hint="The reviewer will see this." error={error}>

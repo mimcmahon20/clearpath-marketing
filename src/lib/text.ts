@@ -59,6 +59,19 @@ export function locate(source: string, words: string): { start: number; end: num
   return m ? { start: hay.at[m.index], end: hay.at[m.index + m[0].length] } : null;
 }
 
+const bare = (s: string) => ` ${squash(s).replace(/[^\p{L}\p{N}$%]+/gu, " ").trim()} `;
+
+/** Whether a file shows an ad's words: all of them, some whole sentences, or none. */
+export function shownIn(words: string, file: string): "all" | "some" | "none" {
+  const there = bare(file);
+  if (!words.trim() || !there.trim()) return "none";
+  if (there.includes(bare(words))) return "all";
+  const sentences = words.split(/(?<=[.!?])\s+|\n+/).map(bare).filter((s) => s.trim());
+  const shown = sentences.filter((s) => there.includes(s));
+  if (shown.length === sentences.length) return "all";
+  return shown.some((s) => s.trim().split(" ").length >= 4) ? "some" : "none";
+}
+
 export const escapeRegExp = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 /** The sentence around a position, without the spaces around it. */

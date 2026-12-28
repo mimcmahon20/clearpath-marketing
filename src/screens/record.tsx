@@ -59,7 +59,7 @@ export function Record() {
         <div style={{ flex: "3 1 440px" }}>
           <section className="cp-card cp-stack">
             <h2 className="heading">The approved version</h2>
-            <AdView words={version.words} files={files} />
+            <AdView ad={ad} words={version.words} files={files} />
             {version.words && standing(ad, now).canRun && (
               <div className="cp-row">
                 <CopyWords words={version.words} main />
