@@ -1,0 +1,423 @@
+/* Page layout and the pieces that only this app uses. */
+.cp .title {
+  font: 700 30px/38px var(--font-sans);
+  letter-spacing: -0.01em;
+}
+.cp .heading {
+  font: 700 20px/28px var(--font-sans);
+  letter-spacing: normal;
+}
+
+.app {
+  position: relative;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+.app > main {
+  flex: 1 0 auto;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: var(--space-8);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+.app-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3) var(--space-6);
+}
+.app-cols {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-6);
+}
+.app-cols > div {
+  min-width: 0;
+  display: grid;
+  gap: var(--space-4);
+}
+.app-demo {
+  position: sticky;
+  top: 10px;
+  height: 0;
+  z-index: 30;
+  display: flex;
+  justify-content: flex-end;
+  align-items: flex-start;
+  padding-right: var(--space-8);
+}
+.app-demo .cp-demo {
+  flex: none;
+}
+.app-demo .cp-demo:not([open]) {
+  width: auto;
+}
+.cp .cp-demo a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  box-sizing: border-box;
+  padding: 7px 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  color: inherit;
+  text-decoration: none;
+}
+.cp .cp-demo a:hover {
+  background: var(--action);
+}
+.app-bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+}
+.app-bar .cp-bar > div:first-child {
+  flex: 1 1 320px;
+}
+.app-bar .cp-bar > div:first-child p {
+  font-weight: 400;
+}
+.app-bar .cp-bar {
+  padding-inline: max(var(--space-8), calc((100% - 1216px) / 2));
+}
+@media (min-width: 900px) {
+  .app-stay {
+    position: sticky;
+    top: 16px;
+  }
+}
+.app-toast {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(100% + 16px);
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+.app-toast > * {
+  pointer-events: auto;
+}
+/* Time left on a message with Undo. Two names so a new message starts its line again. */
+.app-toast .cp-toast {
+  position: relative;
+}
+.app-toast-time {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: 3px;
+  height: 2px;
+  border-radius: 2px;
+  background: currentColor;
+  opacity: 0.5;
+  transform-origin: left;
+  animation: app-time-a 10s linear forwards;
+}
+.is-b > .app-toast-time {
+  animation-name: app-time-b;
+}
+.is-held > .app-toast-time {
+  animation-play-state: paused;
+}
+@keyframes app-time-a {
+  to {
+    transform: scaleX(0);
+  }
+}
+@keyframes app-time-b {
+  to {
+    transform: scaleX(0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .app-toast-time {
+    animation-timing-function: steps(5, end);
+  }
+}
+.app-over {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  padding: 64px 16px;
+  background: var(--scrim);
+}
+.app-over .cp-dialog {
+  position: sticky;
+  top: 64px;
+  margin: 0 auto;
+}
+.app-facts {
+  display: grid;
+  gap: var(--space-3);
+}
+.app-facts dt {
+  color: var(--ink-muted);
+  font-size: 14px;
+  line-height: 20px;
+}
+.app-facts dd {
+  font-weight: 600;
+}
+.app-link {
+  border: 0;
+  padding: 0;
+  background: none;
+  color: var(--action);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.cp button.app-img {
+  width: 100%;
+  border: 0;
+  text-align: left;
+  font-family: inherit;
+  cursor: pointer;
+}
+.app-logo {
+  position: absolute;
+  right: 16px;
+  top: 12px;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+  border: 1px solid currentColor;
+  border-radius: 4px;
+  padding: 1px 8px;
+}
+.cp .app-name {
+  border: 0;
+  padding: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  text-decoration: underline;
+  text-decoration-color: var(--line-strong);
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.cp .app-name:hover {
+  color: var(--action);
+  text-decoration-color: currentColor;
+}
+.app-need {
+  color: var(--rejected);
+  font-weight: 700;
+}
+.app-next.cp-history li {
+  padding-left: 52px;
+  min-height: 72px;
+}
+.app-next.cp-history li:last-child {
+  min-height: 0;
+}
+.app-next .cp-lines {
+  width: 88px;
+}
+.app-next .is-sent,
+.app-next .is-here {
+  background: var(--action);
+  color: var(--on-action);
+}
+.app-next .is-sent {
+  background: var(--surface);
+  color: var(--action);
+}
+.app-next .is-later {
+  border-color: var(--line-strong);
+  color: var(--ink-muted);
+}
+.cp-status.is-sent {
+  color: var(--action);
+}
+.app-date {
+  position: relative;
+}
+.cp .app-date-btn {
+  width: 100%;
+  font-weight: 400;
+  padding-left: 12px;
+}
+.cp .app-date-btn[aria-expanded="true"] .cp-i {
+  transform: none;
+}
+.app-cal {
+  position: absolute;
+  z-index: 10;
+  left: 0;
+  bottom: calc(100% + 34px);
+  width: 324px;
+  max-width: calc(100vw - 64px);
+  box-sizing: border-box;
+  padding: var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-float);
+}
+.app-cal-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.app-cal-top b {
+  font-weight: 600;
+}
+.app-cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+.app-cal-grid.is-names {
+  padding: var(--space-2) 0;
+  text-align: center;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--ink-muted);
+}
+.cp .app-cal-nav,
+.cp .app-cal-day {
+  display: grid;
+  place-items: center;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.cp .app-cal-nav {
+  width: 44px;
+}
+.cp .app-cal-nav:hover,
+.cp .app-cal-day:hover {
+  background: var(--action-tint);
+}
+.cp .app-cal-day.is-today {
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.cp .app-cal-nav:disabled,
+.cp .app-cal-day:disabled {
+  color: var(--ink-muted);
+  opacity: 0.55;
+  background: none;
+  cursor: default;
+}
+.cp .app-cal-day.is-on {
+  background: var(--action);
+  color: var(--on-action);
+  font-weight: 600;
+}
+.cp .app-cal-day.is-blank {
+  visibility: hidden;
+}
+.app-table {
+  min-width: 760px;
+}
+@media (max-width: 560px) {
+  .app-table {
+    min-width: 0;
+  }
+  .app > main {
+    padding: var(--space-4);
+  }
+  .app-demo {
+    padding-right: var(--space-4);
+    top: 4px;
+  }
+}
+
+/* The app's own additions to the design system. */
+.app > main.is-narrow {
+  max-width: 880px;
+  justify-content: center;
+  gap: 32px;
+}
+.app-hello {
+  text-align: center;
+}
+.app-hello h1 {
+  font: 800 36px/44px var(--font-sans);
+  letter-spacing: -0.01em;
+}
+.app-hello p {
+  margin-top: 8px;
+  font-size: 20px;
+  line-height: 28px;
+}
+.app-warn {
+  display: flex;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--changes-tint);
+}
+.app-warn .cp-i {
+  color: var(--changes);
+  margin-top: 2px;
+}
+
+/* Key labels are quiet on purpose: there for people who look for them. */
+.app-key {
+  display: inline-block;
+  min-width: 20px;
+  padding: 0 5px;
+  border: 1px solid currentColor;
+  border-radius: 4px;
+  font: 500 14px/18px var(--font-sans);
+  text-align: center;
+  opacity: 0.65;
+}
+@media (hover: none) {
+  .cp-btn .app-key {
+    display: none;
+  }
+}
+.app-keys {
+  display: grid;
+}
+.app-keys > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-4);
+  min-height: 40px;
+  border-top: 1px solid var(--line);
+}
+.app-keys > div:first-child {
+  border-top: 0;
+}
+
+.app-toast {
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  padding-inline: var(--space-4);
+}
+.app-toast small {
+  display: block;
+  font-size: 14px;
+  line-height: 20px;
+  opacity: 0.8;
+}
+.app-toast .is-note {
+  flex-wrap: nowrap;
+  gap: var(--space-3);
+}
+.app-toast .is-note .cp-btn {
+  padding-inline: 12px;
+}

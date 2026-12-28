@@ -1,0 +1,255 @@
+import "fake-indexeddb/auto";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import * as act from "@/lib/data/actions";
+import { load, wipe } from "@/lib/data/db";
+import { LISTING_ID, seed } from "@/lib/data/seed";
+import { resetEverything, store } from "@/lib/data/store";
+import { addDays, addMonths, DAY, toDay } from "@/lib/dates";
+import { commentsOn, history, metrics, reviewQueue, riskOf, sentVersion, standing, waitingAds, workingVersion } from "@/lib/derive";
+import { fillFix, runRules } from "@/lib/rules";
+
+const data = () => store.getSnapshot().data!;
+const settle = () => new Promise((r) => setTimeout(r, 60));
+
+beforeAll(async () => {
+  store.subscribe(() => {});
+  await vi.waitFor(() => expect(store.getSnapshot().data).not.toBeNull());
+});
+beforeEach(() => resetEverything());
+afterAll(() => wipe());
+
+/** Sends an ad with these words, keeping every warning. */
+function send(words: string, over: Partial<act.AdForm> = {}) {
+  const id = act.saveDraft({ ...act.sampleForm("clean", addDays(toDay(Date.now()), 20)), files: [], words, ...over });
+  const product = data().ads[id].product!;
+  act.saveFindings(id, { key: "k", at: Date.now(), mode: "basic" }, runRules(product, [{ id: "words", text: words }]), {}, "browser");
+  for (const f of workingVersion(data(), data().ads[id])!.findings) act.answerFinding(id, f.id, { kind: "kept", reason: "Because" });
+  expect(act.sendAd(id)).toBe(true);
+  return id;
+}
+
+function finish(id: string) {
+  act.moveDeadline(id, Date.now() - 1);
+  return act.finalizeDue();
+}
+
+describe("sample ads", () => {
+  it("open with a full queue, most urgent first", () => {
+    expect(reviewQueue(data(), Date.now()).map((a) => a.id)).toEqual([LISTING_ID, "home-partner", "january-rate", "card-review", "card-welcome"]);
+    expect(reviewQueue(data(), Date.now()).map((a) => riskOf(data(), a))).toEqual(["High", "High", "Medium", "Medium", "Low"]);
+  });
+
+  it("only hold words that the rules agree with", () => {
+    for (const ad of Object.values(data().ads)) {
+      if (ad.status !== "approved") continue;
+      const v = sentVersion(data(), ad)!;
+      expect([ad.id, runRules(ad.product!, [{ id: "words", text: v.words }]).map((f) => f.rule)]).toEqual([ad.id, []]);
+    }
+  });
+
+  it("place every comment on words that are in the ad", () => {
+    for (const c of Object.values(data().comments)) {
+      if (c.anchor.kind === "words") expect(data().versions[`${c.adId}:v${c.version}`].words.slice(c.anchor.start)).toMatch(new RegExp("^" + c.anchor.quote.replace(/[$.()]/g, "\\$&")));
+    }
+  });
+});
+
+it("saves to the browser and loads the same data", async () => {
+  const id = send("See if you prequalify.");
+  await settle();
+  expect((await load())!.ads[id]).toEqual(data().ads[id]);
+});
+
+describe("the queue", () => {
+  it("puts an ad that launches within 2 days before a riskier one", () => {
+    const id = send("Hello.", { launchDate: addDays(toDay(Date.now()), 2) });
+    expect(waitingAds(data(), Date.now())[0].id).toBe(id);
+    expect(riskOf(data(), data().ads[id])).toBe("Low");
+  });
+
+  it("sends a skipped ad to the back", () => {
+    act.skipAd(LISTING_ID);
+    expect(reviewQueue(data(), Date.now()).at(-1)!.id).toBe(LISTING_ID);
+    expect(waitingAds(data(), Date.now())[0].id).toBe(LISTING_ID);
+  });
+});
+
+describe("a decision", () => {
+  it("leaves the queue at once, but the marketer sees nothing until it is final", () => {
+    expect(act.decide(LISTING_ID, "approved")).toBe(true);
+    expect(waitingAds(data(), Date.now()).some((a) => a.id === LISTING_ID)).toBe(false);
+    expect(data().ads[LISTING_ID].status).toBe("waiting");
+    expect(act.finalizeDue()).toEqual([]);
+    expect(finish(LISTING_ID).map((a) => a.status)).toEqual(["approved"]);
+    expect(data().ads[LISTING_ID].runsUntil).toBe(addMonths(toDay(Date.now()), 3));
+    expect(finish(LISTING_ID)).toEqual([]);
+  });
+
+  it("can be undone with nothing left behind", () => {
+    const before = structuredClone(data().ads[LISTING_ID]);
+    act.decide(LISTING_ID, "approved");
+    expect(act.undoDecision(LISTING_ID)).toBe(true);
+    expect(data().ads[LISTING_ID]).toEqual(before);
+    expect(act.undoDecision(LISTING_ID)).toBe(false);
+  });
+
+  it("needs a comment to request changes and a reason to reject", () => {
+    expect(act.decide(LISTING_ID, "changes")).toBe(false);
+    expect(act.decide(LISTING_ID, "rejected", "  ")).toBe(false);
+    act.addComment(LISTING_ID, { kind: "ad" }, "Please fix");
+    expect(act.decide(LISTING_ID, "changes")).toBe(true);
+  });
+});
+
+it("goes all the way round: changes, fix, still not fixed, fix, approved", () => {
+  const id = send("Pay $50 a month.");
+  act.addComment(id, { kind: "words", quote: "$50 a month", start: 4 }, "Add the terms");
+  act.addComment(id, { kind: "image" }, "Old logo");
+  act.decide(id, "changes");
+  finish(id);
+  expect(data().ads[id].status).toBe("changes");
+  expect(commentsOn(data(), id, 1).every((c) => !c.draft)).toBe(true);
+
+  const again = (words: string) => {
+    act.startNextVersion(id);
+    act.setWords(id, words);
+    const v = workingVersion(data(), data().ads[id])!;
+    act.saveFindings(id, { key: "k", at: 1, mode: "basic" }, runRules("loan", [{ id: "words", text: words }]), {}, "browser");
+    // The reason given for the same words last time is not asked for again.
+    expect(workingVersion(data(), data().ads[id])!.findings.every((f) => f.answer?.kind === "kept")).toBe(true);
+    expect(act.sendAd(id)).toBe(true);
+    return v.number;
+  };
+  expect(again("Hi. Pay $50 a month.")).toBe(2);
+  expect(sentVersion(data(), data().ads[id])!.words).toBe("Hi. Pay $50 a month.");
+  expect(data().versions[`${id}:v1`].words).toBe("Pay $50 a month.");
+
+  expect(act.decide(id, "approved")).toBe(false);
+  const [one, two] = commentsOn(data(), id, 1);
+  act.setVerdict(two.id, "fixed");
+  act.setVerdict(one.id, "not-fixed", "Still no terms");
+  expect(act.decide(id, "approved")).toBe(false);
+  expect(act.decide(id, "changes")).toBe(true);
+  finish(id);
+  const carried = commentsOn(data(), id, 2);
+  expect(carried).toHaveLength(1);
+  expect(carried[0]).toMatchObject({ text: "Still no terms", anchor: { kind: "words", start: 8 }, draft: false, verdict: null });
+
+  expect(again("Hi there.")).toBe(3);
+  act.setVerdict(carried[0].id, "fixed");
+  expect(act.decide(id, "approved")).toBe(true);
+  finish(id);
+  expect(history(data(), data().ads[id], Date.now()).map((h) => h.title)).toEqual([
+    "Version 1 sent",
+    "Changes requested",
+    "Version 2 sent",
+    "Changes requested",
+    "Version 3 sent",
+    "Approved",
+  ]);
+});
+
+describe("answering findings", () => {
+  const draft = (words: string) => {
+    const id = act.saveDraft({ ...act.sampleForm("mistakes", "2030-01-01"), files: [], words });
+    act.saveFindings(id, { key: "k", at: 1, mode: "basic" }, runRules("loan", [{ id: "words", text: words }]), {}, "browser");
+    return { id, v: () => workingVersion(data(), data().ads[id])! };
+  };
+  const words = "You’re pre-approved for up to $25,000! Pay just $199 a month. Apply in minutes.";
+
+  it("swaps a fix in, and puts the marketer's words back when they change their mind", () => {
+    const { id, v } = draft(words);
+    const [one, two] = v().findings;
+    expect(act.takeFix(id, one.id, one.fix!.after)).toBe(true);
+    expect(act.takeFix(id, two.id, fillFix(two.fix!, { months: "36", apr: "11.99" })!)).toBe(true);
+    expect(act.readyToSend(v())).toBe(true);
+    act.reopenFinding(id, one.id);
+    expect(v().words).toContain("You’re pre-approved for up to $25,000!");
+    expect(v().findings.map((f) => f.answer?.kind ?? "open")).toEqual(["open", "fixed"]);
+    expect(act.sendAd(id)).toBe(false);
+  });
+
+  it("opens a finding again when its problem comes back, and adds a new problem", () => {
+    const { id, v } = draft(words);
+    const [one] = v().findings;
+    act.takeFix(id, one.id, one.fix!.after);
+    act.setWords(id, v().words + " Guaranteed approval!");
+    expect(v().findings.map((f) => [f.rule, Boolean(f.answer)])).toEqual([
+      ["promise", true],
+      ["payment", false],
+      ["promise", false],
+    ]);
+    act.setWords(id, words);
+    expect(v().findings.filter((f) => f.rule === "promise" && !f.answer).length).toBeGreaterThan(0);
+  });
+
+  it("asks again when the words behind a kept warning change", () => {
+    const { id, v } = draft("Pay $199 a month.");
+    act.answerFinding(id, v().findings[0].id, { kind: "kept", reason: "Because" });
+    act.setWords(id, "Pay $299 a month.");
+    expect(v().findings.map((f) => [f.quote, f.answer])).toEqual([["$299 a month", null]]);
+  });
+
+  it("won't send an ad that was changed after its check", () => {
+    const { id, v } = draft("Hello.");
+    expect(act.readyToSend(v())).toBe(true);
+    act.saveDraft({ ...act.sampleForm("mistakes", "2030-01-01"), files: [], words: "Hello again." }, id);
+    expect(act.sendAd(id)).toBe(false);
+  });
+});
+
+it("renews an approved ad as a new draft and leaves the old one alone", () => {
+  const before = structuredClone(data().ads["holiday-loan"]);
+  const id = act.copyToDraft("holiday-loan", true);
+  expect(data().ads[id]).toMatchObject({ status: "draft", version: 1, renews: "holiday-loan", launchDate: "" });
+  expect(workingVersion(data(), data().ads[id])!.words).toContain("Plan ahead for the holidays");
+  expect(data().ads["holiday-loan"]).toEqual(before);
+});
+
+describe("approvals", () => {
+  const now = Date.now();
+  const ad = (days: number) => ({ ...data().ads["refinance"], runsUntil: addDays(toDay(now), days) });
+  it.each([
+    [0, "Expires soon", true],
+    [30, "Expires soon", true],
+    [31, "Can run", true],
+    [-1, "Expired", false],
+  ])("with %i days left: %s", (days, text, canRun) => expect(standing(ad(days), now)).toMatchObject({ text, canRun }));
+  it("end on the last day of a shorter month", () => {
+    expect(addMonths("2026-11-30", 3)).toBe("2027-02-28");
+    expect(addMonths("2026-12-30", 3)).toBe("2027-03-30");
+  });
+});
+
+it("works out the dashboard from events alone", () => {
+  const now = Date.now();
+  const blank = { ...seed(now), ads: {}, versions: {}, comments: {}, events: {} };
+  const event = (adId: string, version: number, kind: "sent" | "changes" | "approved", ago: number, found: { rule: "promise" | "payment"; kept: boolean }[] = []) =>
+    [`${adId}:v${version}:${kind === "sent" ? "sent" : "decision"}`, { id: "", adId, version, kind, at: now - ago * DAY, found }] as const;
+  const m = metrics(
+    {
+      ...blank,
+      events: Object.fromEntries([
+        event("a", 1, "sent", 5, [{ rule: "promise", kept: false }, { rule: "payment", kept: true }]),
+        event("a", 1, "approved", 4),
+        event("b", 1, "sent", 10, [{ rule: "promise", kept: false }]),
+        event("b", 1, "changes", 7),
+        event("b", 2, "sent", 6),
+        event("b", 2, "approved", 4),
+        event("old", 1, "sent", 50, [{ rule: "promise", kept: false }]),
+        event("old", 1, "approved", 40),
+      ]),
+    },
+    now,
+  );
+  expect(m.days).toBeCloseTo(2);
+  expect(m.rounds).toBe(1.5);
+  expect(m.firstTime).toBe(0.5);
+  expect(m.problems.map((p) => [p.rule, p.count])).toEqual([["promise", 2], ["payment", 1]]);
+});
+
+it("gives one tip after three clicks and never again", () => {
+  expect([1, 2, 3, 4, 5].map(() => act.countClick("approve"))).toEqual([false, false, true, false, false]);
+  act.setShortcuts(false);
+  expect([1, 2, 3].map(() => act.countClick("skip"))).toEqual([false, false, false]);
+});

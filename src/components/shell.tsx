@@ -1,0 +1,65 @@
+"use client";
+
+import { TriangleAlert } from "lucide-react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useEffect, type ReactNode } from "react";
+import { useApp } from "./app-state";
+import { Toasts } from "./toasts";
+
+const NAV = {
+  marketer: [
+    ["/marketer", "My submissions"],
+    ["/marketer/library", "Approved library"],
+  ],
+  reviewer: [
+    ["/review", "Review ads"],
+    ["/review/library", "Approved library"],
+    ["/review/dashboard", "Dashboard"],
+  ],
+} as const;
+
+/** The frame around every screen: header, page, and the bar at the bottom that messages sit on. */
+export function Shell({ side, title, bar, children, wide = true }: { side?: keyof typeof NAV; title: string; bar?: ReactNode; children: ReactNode; wide?: boolean }) {
+  const path = usePathname();
+  const { data, kept } = useApp();
+  useEffect(() => {
+    document.title = title ? `${title} · ClearPath Review` : "ClearPath Review";
+  }, [title]);
+
+  const links = side ? NAV[side] : [];
+  // The deepest link that holds this page is the current one.
+  const current = [...links].sort((a, b) => b[0].length - a[0].length).find(([href]) => path === href || path.startsWith(`${href}/`))?.[0];
+
+  return (
+    <>
+      {side && (
+        <header className="cp-header">
+          <Link className="cp-name" href="/">
+            ClearPath Review
+          </Link>
+          <nav className="cp-nav" aria-label="Main">
+            {links.map(([href, label]) => (
+              <Link key={href} href={href} aria-current={href === current ? "page" : undefined}>
+                <span data-t={label}>{label}</span>
+              </Link>
+            ))}
+          </nav>
+        </header>
+      )}
+      <main className={wide ? undefined : "is-narrow"} aria-busy={!data}>
+        {!kept && (
+          <p className="app-warn" role="status">
+            <TriangleAlert className="cp-i" aria-hidden />
+            Your browser is blocking storage, so your work won’t be kept when you close this page.
+          </p>
+        )}
+        {children}
+      </main>
+      <div className="app-bar">
+        <Toasts />
+        {bar && <div className="cp-bar">{bar}</div>}
+      </div>
+    </>
+  );
+}

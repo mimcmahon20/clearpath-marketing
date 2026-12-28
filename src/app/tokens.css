@@ -1,0 +1,88 @@
+/* ClearPath design tokens. The app follows the device's light or dark setting. */
+@font-face {
+  font-family: "Public Sans";
+  src: url("./fonts/PublicSans.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Source Serif 4";
+  src: url("./fonts/SourceSerif4.woff2") format("woff2");
+  font-weight: 200 900;
+  font-display: swap;
+}
+
+:root {
+  color-scheme: light;
+  --surface: #ffffff;
+  --canvas: #edf2f1;
+  --ink: #13201f;
+  --ink-muted: #50605d;
+  --line: #d3dcda;
+  --line-strong: #74847f;
+  --action: #0b4f5f;
+  --action-hover: #073a47;
+  --action-tint: #e0edf0;
+  --on-action: #ffffff;
+  --marker: #ffe07a;
+  --on-marker: #13201f;
+  --marker-edge: #7a5600;
+  --changes: #8a4600;
+  --changes-tint: #fcecd6;
+  --approved: #176238;
+  --approved-tint: #e0f1e6;
+  --rejected: #a3271a;
+  --rejected-tint: #fbe5e1;
+  --scrim: rgba(19, 32, 31, 0.45);
+  --shadow-float:
+    0 2px 6px rgba(19, 32, 31, 0.1), 0 12px 32px rgba(19, 32, 31, 0.16);
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-12: 48px;
+  --radius-sm: 3px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --font-sans: "Public Sans", system-ui, sans-serif;
+  --font-serif: "Source Serif 4", Georgia, serif;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --surface: #1b2625;
+    --canvas: #0f1616;
+    --ink: #e8f0ee;
+    --ink-muted: #a5b4b0;
+    --line: #374846;
+    --line-strong: #758883;
+    --action: #7fc6d5;
+    --action-hover: #a8dbe5;
+    --action-tint: #1c3b43;
+    --on-action: #0c1b1f;
+    --marker: #f5d56a;
+    --on-marker: #13201f;
+    --marker-edge: #6f4e00;
+    --changes: #f2ae66;
+    --changes-tint: #3b2915;
+    --approved: #7bcf9a;
+    --approved-tint: #183526;
+    --rejected: #f69a8b;
+    --rejected-tint: #43221c;
+    --scrim: rgba(0, 0, 0, 0.65);
+    --shadow-float:
+      0 2px 6px rgba(0, 0, 0, 0.4), 0 12px 32px rgba(0, 0, 0, 0.55);
+  }
+}
+
+/* Always keep room for the scrollbar, so nothing shifts when a page grows past the window. */
+html {
+  background: var(--canvas);
+  scrollbar-gutter: stable;
+}
+body {
+  margin: 0;
+}
