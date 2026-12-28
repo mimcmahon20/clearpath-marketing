@@ -197,11 +197,6 @@ export function swapFile(adId: string, oldId: string | null, file: AdFile | null
   });
 }
 
-/** For people looking around, who have no corrected image at hand. */
-export function putCorrectedImage(adId: string, oldId: string) {
-  swapFile(adId, oldId, { ...sampleFile(newId(), "listing-new-logo", "listing-image-v2.jpg"), text: "", readBy: null });
-}
-
 export const readyToSend = (v: Version | undefined): boolean => Boolean(v?.check && v.findings.every((f) => f.answer));
 
 export function sendAd(adId: string): boolean {

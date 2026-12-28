@@ -114,7 +114,7 @@ export function partsOf(ad: Pick<Ad, "placement">, words: string, files: AdFile[
   return {
     file: `The ${what}`,
     words: unsure || partly ? "The ad’s words" : wordsLabel(ad.placement).replace("image", what),
-    note: partly && !unsure ? `The ${what} ${seen.length > 1 ? "show" : "shows"} some of these words, but not all. If it should match the text, it needs replacing.` : null,
+    note: partly && !unsure ? `The ${what} ${seen.length > 1 ? "show" : "shows"} some of these words, but not all. If they should match, change one of them.` : null,
   };
 }
 

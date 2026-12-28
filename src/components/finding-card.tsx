@@ -6,6 +6,7 @@ import { answerFinding, reopenFinding, swapFile, takeFix } from "@/lib/data/acti
 import { fillFix, stillThere } from "@/lib/rules";
 import type { AdFile, Finding, FixValues, Product } from "@/lib/types";
 import { FileDrop } from "./file-drop";
+import { FixedImage } from "./fixed-image";
 import { NumberField } from "./number-field";
 import { BeforeAfter, ErrorText, Field } from "./parts";
 
@@ -113,6 +114,7 @@ function Open({ adId, finding, n, product, text, others, file, busy, tourReason 
         ) : mode === "replacing" ? (
           <>
             <FileDrop text="Drop the new file here, or" onAdd={([f]) => swapFile(adId, finding.source, f)} />
+            <FixedImage file={file} onUse={(f) => swapFile(adId, finding.source, f)} />
             <div>
               <button type="button" className="cp-btn cp-btn-quiet" onClick={() => to("asking")}>
                 Cancel

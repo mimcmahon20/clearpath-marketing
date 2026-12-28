@@ -3,7 +3,7 @@ import { existsSync } from "node:fs";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import * as act from "@/lib/data/actions";
 import { load, wipe } from "@/lib/data/db";
-import { LISTING_ID, refreshSamples, seed } from "@/lib/data/seed";
+import { fixedImage, LISTING_ID, refreshSamples, seed } from "@/lib/data/seed";
 import { resetEverything, store } from "@/lib/data/store";
 import { addDays, addMonths, DAY, toDay } from "@/lib/dates";
 import { commentsOn, history, metrics, reviewQueue, riskOf, sentVersion, standing, waitingAds, workingVersion } from "@/lib/derive";
@@ -64,6 +64,25 @@ describe("sample ads", () => {
       const text = v.fileIds.map((id) => data().files[id].text).join("\n");
       expect([v.id, shownIn(v.words, text)]).toEqual([v.id, beside.includes(v.adId) ? (v.adId === "contactless" ? "some" : "none") : "all"]);
     }
+  });
+
+  it("have a fixed picture when theirs needs replacing, which matches the fixed words and breaks no rule", () => {
+    const words: Record<string, string> = {
+      "home-partner": "See if you prequalify for a ClearPath home loan. Tell us where you’d like to live and see what you could borrow today.",
+      consolidate: "One payment, not five. A ClearPath personal loan could bring your debts together. See if you prequalify today.",
+    };
+    const files = Object.values(data().ads).map((ad) => [ad.id, data().files[sentVersion(data(), ad)?.fileIds[0] ?? ""]] as const);
+    const fixable = files.filter(([, f]) => f && fixedImage(f));
+    expect(fixable.map(([id]) => id).sort()).toEqual(["consolidate", "easy-cash", "home-partner", LISTING_ID]);
+    const forms = (["mistakes", "trick"] as const).map((k) => [k, act.sampleForm(k, "2030-01-01").files[0]] as const);
+    for (const [id, f] of [...fixable, ...forms]) {
+      const fixed = fixedImage(f)!.make("new");
+      expect(existsSync(`public${fixed.src}`)).toBe(true);
+      expect(runRules(id === "home-partner" ? "mortgage" : "loan", [{ id: "new", text: fixed.text }])).toEqual([]);
+      expect(fixedImage(fixed)).toBeNull();
+      if (words[id]) expect(shownIn(words[id], fixed.text)).toBe("all");
+    }
+    expect(fixedImage({ ...forms[0][1], src: undefined })).toBeNull();
   });
 
   it("all have a picture that ships with the app", () => {
