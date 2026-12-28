@@ -11,10 +11,10 @@ import { HistoryButton } from "@/components/history";
 import { ErrorText, MissingAd, Steps } from "@/components/parts";
 import { NextSteps, SentBar } from "@/components/sent";
 import { Shell } from "@/components/shell";
-import { Key, Shortcuts } from "@/components/shortcuts";
+import { earnedTip, Key, Shortcuts } from "@/components/shortcuts";
 import { useCheck } from "@/components/use-check";
 import { MAX_WORDS } from "@/lib/check/shared";
-import { countClick, readyToSend, sendAd, setFileText, setWords } from "@/lib/data/actions";
+import { readyToSend, sendAd, setFileText, setWords } from "@/lib/data/actions";
 import { shortDay } from "@/lib/dates";
 import { filesOf, sentVersion, workingVersion } from "@/lib/derive";
 import { productLabel } from "@/lib/labels";
@@ -77,7 +77,7 @@ export function CheckScreen() {
 
   const send = () => {
     if (!ready || !sendAd(id)) return;
-    const tip = countClick("send") ? " Next time, press Ctrl or ⌘ and Enter." : "";
+    const tip = earnedTip("send") ? " Next time, press Ctrl or ⌘ and Enter." : "";
     say(`[Mocked] Email sent to ${COMPLIANCE_EMAIL}.${tip}`, true);
     window.scrollTo({ top: 0 });
   };

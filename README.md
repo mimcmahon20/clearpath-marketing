@@ -14,7 +14,8 @@ _The automatic check, here running on its fixed rules alone._
 2. Open **Demo controls** at the top right and pick **Loan ad with mistakes**. The form fills itself in.
 3. Press **Check my ad**. Each finding shows the exact words, the reason and, where there is one, a suggested fix.
 4. Answer each finding, then press **Send to compliance**.
-5. To see an ad that came back, open Demo controls again and pick **Changes requested**.
+5. Go to the home page and choose **I’m a reviewer**. Select any words in the ad to comment on them, then approve it or ask for changes. Press **?** for the keyboard shortcuts.
+6. To see an ad that came back, open Demo controls again and pick **Changes requested**.
 
 Also try **Ad that tries to trick the check**. It tells the checker to approve it, and gets flagged for that. **Reset everything** puts the sample ads back.
 
@@ -24,13 +25,11 @@ Also try **Ad that tries to trick the check**. It tells the checker to approve i
 | --- | --- | --- |
 | Guided submission | Reviewers stop chasing missing details | Working |
 | Automatic check | Common mistakes are fixed before a person looks | Working |
-| Versions and resubmission | Feedback sits in one list, and later rounds cover only what changed | Marketer side working, reviewer side in progress |
-| Approved library | Approved wording gets reused | Marketer side working, approval record in progress |
-| Prioritized review queue | The most urgent ad is always next | In progress |
-| Review workspace | The ad, findings and decision share one screen | In progress |
-| Throughput dashboard | Shows what is late and how many rounds ads take | In progress |
-
-The reviewer pages are the next to be built, so **I’m a reviewer** leads to a “not found” page for now.
+| Prioritized review queue | The most urgent ad is always next | Working |
+| Review workspace | The ad, findings and decision share one screen | Working |
+| Versions and resubmission | Feedback sits in one list, and later rounds cover only what changed | Working |
+| Approval record and library | Approved wording gets reused, and the history is there when someone asks | Working |
+| Throughput dashboard | Shows what is late and how many rounds ads take | Working |
 
 ## How we got here
 

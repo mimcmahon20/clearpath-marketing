@@ -12,6 +12,7 @@ import { NextSteps, SentBar } from "@/components/sent";
 import { Shell } from "@/components/shell";
 import { Shortcuts } from "@/components/shortcuts";
 import { useCheck } from "@/components/use-check";
+import { Where } from "@/components/verdicts";
 import { MAX_WORDS } from "@/lib/check/shared";
 import { markFixed, newId, readyToSend, replyTo, sendAd, setWords, startNextVersion, swapFile } from "@/lib/data/actions";
 import { store } from "@/lib/data/store";
@@ -189,12 +190,6 @@ export function FixScreen() {
   );
 }
 
-export function Anchor({ comment }: { comment: Comment }) {
-  if (comment.anchor.kind === "words") return <p className="cp-quote">“{comment.anchor.quote}”</p>;
-  if (comment.anchor.kind === "image") return <p className="cp-muted">On the image</p>;
-  return null;
-}
-
 function Asked({ comment, n, words, busy, onWords }: { comment: Comment; n: number; words: string; busy: boolean; onWords: (words: string) => void }) {
   const [reply, setReply] = useState<string | null>(null);
   const terms = useMemo(() => paymentTerms(words), [words]);
@@ -208,7 +203,7 @@ function Asked({ comment, n, words, busy, onWords }: { comment: Comment; n: numb
   return (
     <article className="cp-comment">
       <span className="cp-num">{n}</span>
-      <Anchor comment={comment} />
+      <Where comment={comment} />
       <p>{comment.text}</p>
       {onPayment && <Terms start={terms} onPut={(m, a) => onWords(terms.put(m, a))} busy={busy} />}
       {comment.replies.map((r) => (
