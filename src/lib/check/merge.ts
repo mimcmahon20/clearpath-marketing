@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { RULES, runRules, type Source } from "../rules";
 import { locate, plain, squash } from "../text";
-import type { Finding, Product } from "../types";
+import type { Finding, Product, RuleId } from "../types";
 
 /** What we ask Claude for. */
 export const ClaudeAnswer = z.object({
@@ -39,13 +39,14 @@ const clip = (s: string, n: number) => {
 export function mergeFindings(product: Product, sources: Source[], answer: ClaudeAnswer): Finding[] {
   const findings = runRules(product, sources);
   const all = sources.map((s) => s.text).join("\n");
-  const spans = new Map<string, { start: number; end: number }[]>();
+  const spans = new Map<string, { start: number; end: number; rule?: RuleId }[]>();
   const spanOf = (source: Source, quote: string) => locate(source.text, quote);
   for (const f of findings) {
     const source = sources.find((s) => s.id === f.source)!;
-    // The sentence the rule wants to change counts as covered.
-    const at = spanOf(source, f.fix?.before || f.quote);
-    if (at) spans.set(f.source, [...(spans.get(f.source) ?? []), at]);
+    // The words themselves are taken, and so is the rest of the sentence for the same kind of problem.
+    const quote = spanOf(source, f.quote);
+    const sentence = f.fix ? spanOf(source, f.fix.before) : null;
+    spans.set(f.source, [...(spans.get(f.source) ?? []), ...(quote ? [quote] : []), ...(sentence ? [{ ...sentence, rule: f.rule }] : [])]);
   }
 
   answer.findings.forEach((c, i) => {
@@ -54,7 +55,7 @@ export function mergeFindings(product: Product, sources: Source[], answer: Claud
     const at = spanOf(source, c.quote);
     if (!at) return;
     const taken = spans.get(source.id) ?? [];
-    if (taken.some((t) => at.start < t.end && t.start < at.end)) return;
+    if (taken.some((t) => (!t.rule || t.rule === c.rule) && at.start < t.end && t.start < at.end)) return;
     const rule = RULES.find((r) => r.id === c.rule);
     if (rule && !rule.products.includes(product)) return;
     spans.set(source.id, [...taken, at]);

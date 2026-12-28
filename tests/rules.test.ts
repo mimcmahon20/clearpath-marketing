@@ -179,3 +179,10 @@ it("checks the numbers a marketer types", () => {
   expect(cleanValue("apr", "120")).toBeNull();
   expect(cleanValue("apr", undefined)).toBeNull();
 });
+
+it("tells a saving from a payment", () => {
+  expect(check("loan", "Save up to $500 a month.")).toEqual([]);
+  expect(check("loan", "Save time. Pay $500 a month.").map((f) => f.quote)).toEqual(["$500 a month"]);
+  expect(check("loan", "Save now with loans from $199 a month.")).toHaveLength(1);
+  expect(check("mortgage", "New government program helps homeowners save $500 a month.").map((f) => f.rule)).toEqual(["government"]);
+});

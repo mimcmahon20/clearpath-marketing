@@ -102,30 +102,38 @@ const PAYMENT = new RegExp(
   "i",
 );
 
+const SAVING = /\b(?:sav(?:e|es|ed|ing|ings)|earn)\s+(?:(?:you|them|up to|as much as|an? (?:average|estimated)|of|about|around|over|more than|at least|just|only)\s+)*$/i;
+
+/** The first monthly payment in the text. "Save $500 a month" is not one. */
+function firstPayment(text: string): RegExpExecArray | null {
+  const all = new RegExp(PAYMENT.source, "gi");
+  for (let m = all.exec(text); m; m = all.exec(text)) if (!SAVING.test(text.slice(0, m.index))) return m;
+  return null;
+}
+
 const hasTerms = (text: string) => APR.test(text) && TERM.test(text);
 
 function payment(text: string): Match[] {
-  if (hasTerms(text)) return [];
-  const first = each(text, PAYMENT, (m) => {
-    const lead = /^(?:just|only)\s+/i.exec(m[0])?.[0].length ?? 0;
-    const start = m.index;
-    const end = start + m[0].length;
-    const s = sentenceAt(text, start, end);
-    const bare = m[0].slice(lead);
-    // Put the terms beside the payment, unless words that belong to it follow.
-    return {
+  const m = hasTerms(text) ? null : firstPayment(text);
+  if (!m) return [];
+  const lead = /^(?:just|only)\s+/i.exec(m[0])?.[0].length ?? 0;
+  const start = m.index;
+  const end = start + m[0].length;
+  const s = sentenceAt(text, start, end);
+  return [
+    {
       start: start + lead,
       end,
       title: "A payment needs its loan terms",
       why: "an ad that gives a payment must give the yearly rate (APR) and repayment terms too.",
+      // Put the terms beside the payment, unless words that belong to it follow.
       fix: {
         ...s,
-        after: text.slice(s.start, start) + bare + " for {months} months at {apr}% APR" + text.slice(end, s.end),
+        after: text.slice(s.start, start) + m[0].slice(lead) + " for {months} months at {apr}% APR" + text.slice(end, s.end),
         fields: ["months", "apr"],
       },
-    };
-  });
-  return first.slice(0, 1);
+    },
+  ];
 }
 
 const PAYMENT_TERMS = /^\s+for (\d+) months at (\d+(?:\.\d+)?)% APR/i;
@@ -133,7 +141,7 @@ const PAYMENT_TERMS = /^\s+for (\d+) months at (\d+(?:\.\d+)?)% APR/i;
 /** The payment in an ad and the terms written right after it, for the fields on the fix screen. */
 export function paymentTerms(words: string): { quote: string; months: string; apr: string; put(months: string, apr: string): string } | null {
   const p = plain(words);
-  const m = PAYMENT.exec(p.text);
+  const m = firstPayment(p.text);
   if (!m) return null;
   const end = m.index + m[0].length;
   const tail = PAYMENT_TERMS.exec(p.text.slice(end));
@@ -151,7 +159,7 @@ const TRIGGER = new RegExp(
 );
 
 function terms(text: string): Match[] {
-  if (hasTerms(text) || PAYMENT.test(text)) return [];
+  if (hasTerms(text) || firstPayment(text)) return [];
   return each(text, TRIGGER, (m) => {
     const start = m.index;
     const end = start + m[0].length;
@@ -217,7 +225,7 @@ function intro(text: string): Match[] {
 }
 
 const GOVERNMENT =
-  /\b(?:government|federal(?:ly)?|fha|va|hud|usda|state)[\s-]+(?:backed|approved|endorsed|sponsored|certified|authorized)\b|\b(?:government|federal|obama|biden|trump|white house|congress)\s+(?:[\w-]+\s+)?(?:relief|stimulus|assistance|mortgage|refinance|loan|rescue)\s*(?:program|plan|act)?\b|\b(?:mortgage|homeowner)\s+(?:relief|stimulus)\s+(?:program|plan|act)\b/i;
+  /\b(?:government|federal(?:ly)?|fha|va|hud|usda|state)[\s-]+(?:backed|approved|endorsed|sponsored|certified|authorized)\b|\b(?:government|federal|obama|biden|trump|white house|congress)\s+(?:[\w-]+\s+)?(?:relief|stimulus|assistance|mortgage|refinance|loan|rescue)\s*(?:program|plan|act)?\b|\b(?:government|federal)\s+(?:[\w-]+\s+)?(?:program|plan|initiative)\b|\b(?:mortgage|homeowner)\s+(?:relief|stimulus)\s+(?:program|plan|act)\b/i;
 
 function government(text: string): Match[] {
   return each(text, GOVERNMENT, (m) => {
