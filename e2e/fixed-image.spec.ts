@@ -8,7 +8,7 @@ test("a sample ad's image can be replaced with a fixed one, or an upload", async
   await page.getByRole("button", { name: "Replace the image" }).click();
   await expect(page.getByRole("button", { name: "choose a file" })).toBeVisible();
   await page.getByRole("button", { name: use }).click();
-  await page.getByLabel("Words").fill("One payment, not five. A ClearPath personal loan could bring your debts together. See if you prequalify today.");
+  await page.getByLabel("Words", { exact: true }).fill("One payment, not five. A ClearPath personal loan could bring your debts together. See if you prequalify today.");
   await expect(page.getByText("The whole ad")).toBeVisible();
   // It is fixed now, so there is nothing more to offer.
   await page.getByRole("button", { name: "Replace the image" }).click();

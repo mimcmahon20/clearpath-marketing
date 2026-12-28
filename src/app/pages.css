@@ -842,3 +842,45 @@ p.app-with-icon > .cp-i {
     padding-inline: 0;
   }
 }
+
+/* How many ads wait on this person, beside the link that leads to them */
+.app-count {
+  min-width: 22px;
+  margin-left: 6px;
+  padding: 0 6px;
+  border-radius: 11px;
+  background: var(--action);
+  color: var(--on-action);
+  font: 700 14px/22px var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+/* Holds its place, so the links beside it don't move when the number arrives. */
+.app-count.is-loading {
+  visibility: hidden;
+}
+/* Keeps the links clear of the demo controls on a tablet, and on one line on a phone. */
+@media (max-width: 899px) {
+  .cp-header {
+    column-gap: var(--space-6);
+  }
+  .cp-nav {
+    column-gap: var(--space-4);
+  }
+  .app-demo {
+    padding-right: var(--space-4);
+  }
+}
+@media (max-width: 560px) {
+  .cp-nav {
+    column-gap: 10px;
+  }
+  .app-count {
+    margin-left: 4px;
+  }
+}
+@media (max-width: 385px) {
+  .cp-nav a {
+    font-size: 15px;
+  }
+}

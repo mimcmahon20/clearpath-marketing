@@ -11,12 +11,12 @@ import { TURN_ICON } from "@/components/icons";
 import { Empty } from "@/components/parts";
 import { Shell } from "@/components/shell";
 import { daysUntil, relativeDay, shortDay } from "@/lib/dates";
-import { commentsOn, sentVersion, standing, workingVersion } from "@/lib/derive";
+import { NEEDS_MARKETER, commentsOn, sentVersion, standing, workingVersion } from "@/lib/derive";
 import { useTourStep } from "@/lib/tour/state";
 import type { Ad, Data } from "@/lib/types";
 
 const TABS = [
-  ["needs", "Needs you", ["draft", "changes"]],
+  ["needs", "Needs you", NEEDS_MARKETER],
   ["waiting", "With compliance", ["waiting"]],
   ["approved", "Approved", ["approved"]],
   ["rejected", "Rejected", ["rejected"]],
