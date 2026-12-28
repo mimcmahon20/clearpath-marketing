@@ -44,6 +44,8 @@ export interface Ad {
   /** Last local calendar day the ad can run, YYYY-MM-DD. */
   runsUntil?: string;
   rejectedReason?: string;
+  /** Made by the guided tour, so only the fixed rules check it. */
+  tour?: true;
   /** The approved ad this draft renews. */
   renews?: string;
 }
@@ -80,7 +82,7 @@ export interface Finding {
   answer: Answer | null;
 }
 
-export type BasicReason = "no-key" | "limit" | "slow" | "error" | "offline";
+export type BasicReason = "no-key" | "limit" | "slow" | "error" | "offline" | "tour";
 
 export interface CheckRun {
   /** Identifies exactly what was checked, so the same ad is never sent twice. */

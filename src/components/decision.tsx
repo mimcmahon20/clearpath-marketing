@@ -85,7 +85,7 @@ export function DecisionButtons({ data, ad, decision, strict }: { data: Data; ad
         Reject
         {on && <Key>X</Key>}
       </button>
-      <button type="button" className={`cp-btn app-decide${canAsk ? " cp-btn-main" : ""}`} disabled={strict && !canAsk} onClick={(e) => decision.make("changes", clicked(e))}>
+      <button type="button" className={`cp-btn app-decide${canAsk ? " cp-btn-main" : ""}`} disabled={strict && !canAsk} data-tour="request-changes" onClick={(e) => decision.make("changes", clicked(e))}>
         <Flag className="cp-i" aria-hidden />
         Request changes
         {on && <Key>R</Key>}

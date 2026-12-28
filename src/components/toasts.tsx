@@ -1,7 +1,8 @@
 "use client";
 
 import { Mail, Undo2, X } from "lucide-react";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
+import { useTourStep } from "@/lib/tour/state";
 import { type Note, type UndoToast, useApp, usePausable } from "./app-state";
 import { Key } from "./shortcuts";
 
@@ -22,9 +23,17 @@ export function Toasts() {
 function UndoMessage({ toast }: { toast: UndoToast }) {
   const { clearUndo, data } = useApp();
   const { held, hold } = usePausable(toast, clearUndo);
+  // The tour explains this message, so its time waits until that step is over.
+  const explained = useTourStep() === "undo";
+  const holding = useRef(hold);
+  useEffect(() => {
+    holding.current = hold;
+  });
+  useEffect(() => holding.current("tour", explained), [explained]);
   return (
     <div
       className={`cp-toast${held ? " is-held" : ""}`}
+      data-tour="toast"
       onMouseEnter={() => hold("over", true)}
       onMouseLeave={() => hold("over", false)}
       onFocus={() => hold("focus", true)}

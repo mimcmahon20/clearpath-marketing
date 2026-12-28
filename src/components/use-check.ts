@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { checkAd } from "@/lib/check/client";
+import { checkAd, checkByRules } from "@/lib/check/client";
 import { saveFindings } from "@/lib/data/actions";
 import { store } from "@/lib/data/store";
 import { filesOf, workingVersion } from "@/lib/derive";
@@ -26,7 +26,8 @@ export function useCheck(adId: string) {
           const ad = data?.ads[adId];
           const v = data && ad && workingVersion(data, ad);
           if (!data || !ad || !v) return;
-          const result = await checkAd(ad.product ?? "other", v.words, filesOf(data, v));
+          const about = [ad.product ?? "other", v.words, filesOf(data, v)] as const;
+          const result = await (ad.tour ? checkByRules(...about, "tour") : checkAd(...about));
           const after = store.getSnapshot().data;
           const same = after?.ads[adId] && workingVersion(after, after.ads[adId]);
           if (!same) return;

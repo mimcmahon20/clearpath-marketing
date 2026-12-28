@@ -18,7 +18,7 @@ export function NextSteps({ ad, version }: { ad: Ad; version: Version }) {
     { title: "We email you", detail: "As soon as they decide", cls: "is-later" },
   ];
   return (
-    <section className="cp-card cp-stack">
+    <section className="cp-card cp-stack" data-tour="next-steps">
       <h2 className="heading">What happens next</h2>
       <ol className="cp-history app-next">
         {steps.map((s, i) => (

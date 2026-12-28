@@ -4,6 +4,7 @@ import { TriangleAlert } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, type ReactNode } from "react";
+import { useTourStep } from "@/lib/tour/state";
 import { useApp } from "./app-state";
 import { Toasts } from "./toasts";
 
@@ -23,6 +24,7 @@ const NAV = {
 export function Shell({ side, title, bar, children, wide = true }: { side?: keyof typeof NAV; title: string; bar?: ReactNode; children: ReactNode; wide?: boolean }) {
   const path = usePathname();
   const { data, kept } = useApp();
+  const arriving = useTourStep() ? "tour-arrive" : "";
   useEffect(() => {
     document.title = title ? `${title} · ClearPath Review` : "ClearPath Review";
   }, [title]);
@@ -48,7 +50,7 @@ export function Shell({ side, title, bar, children, wide = true }: { side?: keyo
           </nav>
         </header>
       )}
-      <main className={wide ? undefined : "is-narrow"} aria-busy={!data}>
+      <main className={`${wide ? "" : "is-narrow"} ${arriving}`.trim() || undefined} aria-busy={!data}>
         {!kept && (
           <p className="app-warn" role="status">
             <TriangleAlert className="cp-i" aria-hidden />
@@ -59,7 +61,7 @@ export function Shell({ side, title, bar, children, wide = true }: { side?: keyo
       </main>
       <div className="app-bar">
         <Toasts />
-        {bar && <div className="cp-bar">{bar}</div>}
+        {bar && <div className="cp-bar" data-tour="bar">{bar}</div>}
       </div>
     </>
   );

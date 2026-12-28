@@ -172,7 +172,7 @@ export function FixScreen() {
           {sent ? (
             <NextSteps ad={ad} version={version} />
           ) : (
-            <section className="cp-card cp-stack">
+            <section className="cp-card cp-stack" data-tour="asked">
               <h2 className="heading">What the reviewer asked for</h2>
               <div>
                 {comments.map((c, i) => (

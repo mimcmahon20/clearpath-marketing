@@ -2,9 +2,11 @@ import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import { AppStateProvider } from "@/components/app-state";
 import { DemoControls } from "@/components/demo-controls";
+import { Tour } from "@/components/tour";
 import "./tokens.css";
 import "./components.css";
 import "./pages.css";
+import "./tour.css";
 
 export const metadata: Metadata = {
   title: "ClearPath Review",
@@ -26,6 +28,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <AppStateProvider>
           <DemoControls />
           {children}
+          <Tour />
         </AppStateProvider>
       </body>
     </html>
