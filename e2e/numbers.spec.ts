@@ -30,7 +30,7 @@ test("number boxes on a fix keep the ad and the boxes in step", async ({ page })
   await page.getByText("Demo controls").click();
   await page.getByRole("button", { name: "Changes requested" }).click();
   const months = page.getByLabel("Number of months");
-  const words = page.getByLabel("Words");
+  const words = page.getByLabel("Words", { exact: true });
   await months.fill("36");
   await page.getByLabel("Yearly rate (APR), %").pressSequentially("11.99");
   await expect(words).toHaveValue(/for 36 months at 11\.99% APR/);

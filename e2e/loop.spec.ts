@@ -24,7 +24,7 @@ test("an ad goes from the marketer to the library, with one round of changes", a
   await page.goto("/marketer");
   await page.getByRole("link", { name: "Fix Loop test ad" }).click();
   await expect(page.getByRole("button", { name: "Send version 2" })).toBeDisabled();
-  await page.getByLabel("Words").fill("ClearPath: see if you prequalify for a personal loan.");
+  await page.getByLabel("Words", { exact: true }).fill("ClearPath: see if you prequalify for a personal loan.");
   await page.getByText("I fixed this").click();
   await page.getByRole("button", { name: "Send version 2" }).click();
   await expect(page.getByRole("heading", { name: "What happens next" })).toBeVisible();

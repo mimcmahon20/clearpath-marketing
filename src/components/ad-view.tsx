@@ -1,11 +1,11 @@
 "use client";
-/* eslint-disable @next/next/no-img-element -- these are the marketer's own files, held in the browser */
 
 import { ChevronDown, FileText, Info } from "lucide-react";
 import { Fragment, useState, type ReactNode } from "react";
 import { wordsLabel } from "@/lib/labels";
 import { shownIn } from "@/lib/text";
 import type { Ad, AdFile, SourceId } from "@/lib/types";
+import { Picture } from "./picture";
 
 export interface Mark {
   source: SourceId;
@@ -78,9 +78,13 @@ export function fileUrl(file: AdFile): string | null {
 
 export const whatFile = (file: AdFile) => (file.kind === "image" ? "image" : file.kind === "pdf" ? "PDF" : "script");
 
-export function FilePicture({ file, onClick }: { file: AdFile; onClick?: () => void }) {
-  const url = fileUrl(file);
+export function pictureAlt(file: AdFile) {
   const said = file.text.replace(/\s*\n\s*/g, ". ");
+  return said ? `Ad ${whatFile(file)} with the words: ${said}` : `Ad ${whatFile(file)}`;
+}
+
+export function FilePicture({ file, onComment }: { file: AdFile; onComment?: () => void }) {
+  const url = fileUrl(file);
   if (!url)
     return (
       <p className="app-file">
@@ -88,14 +92,7 @@ export function FilePicture({ file, onClick }: { file: AdFile; onClick?: () => v
         <b>{file.name}</b>
       </p>
     );
-  const img = <img src={url} alt={said ? `Ad ${whatFile(file)} with the words: ${said}` : `Ad ${whatFile(file)}`} />;
-  return onClick ? (
-    <button type="button" className="app-picture" onClick={onClick} aria-label={`Comment on the ${whatFile(file)}${said ? `, which says: ${said}` : ""}`}>
-      {img}
-    </button>
-  ) : (
-    <div className="app-picture">{img}</div>
-  );
+  return <Picture file={file} url={url} alt={pictureAlt(file)} onComment={onComment} />;
 }
 
 /** Says what the image and the words are to each other, so nobody has to wonder why they differ. */
@@ -128,7 +125,7 @@ export const PartNote = ({ children }: { children: ReactNode }) => (
 export const PartLabel = ({ children }: { children: ReactNode }) => <p className="cp-small cp-muted app-part">{children}</p>;
 
 /** One ad as a borrower would see it: its files, then its words. */
-export function AdView({ ad, words, files, marks = [], onPicture, wordsRef, slot }: { ad: Pick<Ad, "placement">; words: string; files: AdFile[]; marks?: Mark[]; onPicture?: () => void; wordsRef?: (el: HTMLElement | null) => void; slot?: ReactNode }) {
+export function AdView({ ad, words, files, marks = [], onCommentPicture, wordsRef, slot }: { ad: Pick<Ad, "placement">; words: string; files: AdFile[]; marks?: Mark[]; onCommentPicture?: () => void; wordsRef?: (el: HTMLElement | null) => void; slot?: ReactNode }) {
   const parts = partsOf(ad, words, files);
   return (
     <>
@@ -137,7 +134,7 @@ export function AdView({ ad, words, files, marks = [], onPicture, wordsRef, slot
         return (
           <Fragment key={f.id}>
             {parts && i === 0 && <PartLabel>{parts.file}</PartLabel>}
-            <FilePicture file={f} onClick={onPicture} />
+            <FilePicture file={f} onComment={onCommentPicture} />
             {(mine.length > 0 || f.kind === "script") && f.text && (
               <p className="cp-quote app-lines">
                 {f.kind === "script" ? <MarkedText text={f.text} marks={mine} /> : <MarkedLines text={f.text} marks={mine} />}
