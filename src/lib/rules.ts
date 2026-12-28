@@ -128,6 +128,23 @@ function payment(text: string): Match[] {
   return first.slice(0, 1);
 }
 
+const PAYMENT_TERMS = /^\s+for (\d+) months at (\d+(?:\.\d+)?)% APR/i;
+
+/** The payment in an ad and the terms written right after it, for the fields on the fix screen. */
+export function paymentTerms(words: string): { quote: string; months: string; apr: string; put(months: string, apr: string): string } | null {
+  const p = plain(words);
+  const m = PAYMENT.exec(p.text);
+  if (!m) return null;
+  const end = m.index + m[0].length;
+  const tail = PAYMENT_TERMS.exec(p.text.slice(end));
+  return {
+    quote: original(words, p, m.index, end),
+    months: tail?.[1] ?? "",
+    apr: tail?.[2] ?? "",
+    put: (months, apr) => words.slice(0, p.at[end]) + ` for ${months} months at ${apr}% APR` + words.slice(p.at[end + (tail?.[0].length ?? 0)]),
+  };
+}
+
 const TRIGGER = new RegExp(
   String.raw`\b\d+\s+(?:easy |low |equal |monthly )*payments\b|(?:${MONEY}|\d+(?:\.\d+)?%|\bno money|\bzero|\bnothing)\s+down\b|\bdown payments? (?:of|from|as low as) (?:just |only )?(?:${MONEY}|\d+(?:\.\d+)?%)|\b(?:finance charges?|interest charges?) (?:of|from|as low as) (?:just |only )?${MONEY}|\b(?:up to )?\d+ (?:months|years) to (?:pay|repay)\b|\b(?:pay|repay|paid) (?:it )?(?:back )?over \d+ (?:months|years)\b`,
   "i",

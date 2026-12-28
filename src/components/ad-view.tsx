@@ -1,0 +1,156 @@
+"use client";
+/* eslint-disable @next/next/no-img-element -- these are the marketer's own files, held in the browser */
+
+import { ChevronDown, FileText } from "lucide-react";
+import { Fragment, useState, type ReactNode } from "react";
+import type { AdFile, SourceId } from "@/lib/types";
+
+export interface Mark {
+  source: SourceId;
+  start: number;
+  end: number;
+  n?: number;
+  /** New words since the last version, instead of words that need a look. */
+  fresh?: boolean;
+}
+
+/** Ad words with some of them marked. Where marks overlap, the earlier one in the list wins. */
+export function MarkedText({ text, marks }: { text: string; marks: Mark[] }) {
+  const kept: Mark[] = [];
+  for (const m of marks) if (m.end > m.start && !kept.some((k) => m.start < k.end && k.start < m.end)) kept.push(m);
+  kept.sort((a, b) => a.start - b.start);
+  const out: ReactNode[] = [];
+  let at = 0;
+  const words = (from: number, to: number) => (
+    <span key={`t${from}`} data-start={from}>
+      {text.slice(from, to)}
+    </span>
+  );
+  for (const m of kept) {
+    if (m.start > at) out.push(words(at, m.start));
+    out.push(
+      m.fresh ? (
+        <ins key={m.start}>{words(m.start, m.end)}</ins>
+      ) : (
+        <mark key={m.start} className="cp-mark">
+          {words(m.start, m.end)}
+          {m.n && <sup>{m.n}</sup>}
+        </mark>
+      ),
+    );
+    at = m.end;
+  }
+  if (at < text.length) out.push(words(at, text.length));
+  return <>{out}</>;
+}
+
+// One address per file for as long as the page is open. A file's contents never change under one id.
+const urls = new Map<string, string>();
+
+export function fileUrl(file: AdFile): string | null {
+  if (file.src) return file.src;
+  const picture = file.preview ?? (file.kind === "image" ? file.blob : undefined);
+  if (!picture) return null;
+  let url = urls.get(file.id);
+  if (!url) urls.set(file.id, (url = URL.createObjectURL(picture)));
+  return url;
+}
+
+export const whatFile = (file: AdFile) => (file.kind === "image" ? "image" : file.kind === "pdf" ? "PDF" : "script");
+
+export function FilePicture({ file, onClick }: { file: AdFile; onClick?: () => void }) {
+  const url = fileUrl(file);
+  const said = file.text.replace(/\s*\n\s*/g, ". ");
+  if (!url)
+    return (
+      <p className="app-file">
+        <FileText className="cp-i" aria-hidden />
+        <b>{file.name}</b>
+      </p>
+    );
+  const img = <img src={url} alt={said ? `Ad ${whatFile(file)} with the words: ${said}` : `Ad ${whatFile(file)}`} />;
+  return onClick ? (
+    <button type="button" className="app-picture" onClick={onClick} aria-label={`Comment on the ${whatFile(file)}${said ? `, which says: ${said}` : ""}`}>
+      {img}
+    </button>
+  ) : (
+    <div className="app-picture">{img}</div>
+  );
+}
+
+/** One ad as a borrower would see it: its files, then its words. */
+export function AdView({ words, files, marks = [], onPicture, wordsRef, slot }: { words: string; files: AdFile[]; marks?: Mark[]; onPicture?: () => void; wordsRef?: (el: HTMLElement | null) => void; slot?: ReactNode }) {
+  return (
+    <>
+      {files.map((f) => {
+        const mine = marks.filter((m) => m.source === f.id);
+        return (
+          <Fragment key={f.id}>
+            <FilePicture file={f} onClick={onPicture} />
+            {(mine.length > 0 || f.kind === "script") && f.text && (
+              <p className="cp-quote app-lines">
+                <MarkedText text={f.text} marks={mine} />
+              </p>
+            )}
+          </Fragment>
+        );
+      })}
+      {slot ??
+        (words && (
+          <p className="cp-ad-words app-lines" ref={wordsRef}>
+            <MarkedText text={words} marks={marks.filter((m) => m.source === "words")} />
+          </p>
+        ))}
+    </>
+  );
+}
+
+/** What we read in a file, with a way to put it right. */
+export function FoundWords({ file, onCorrect }: { file: AdFile; onCorrect?: (text: string) => void }) {
+  const [draft, setDraft] = useState<string | null>(null);
+  if (file.readBy === null || file.kind === "script") return null;
+  return (
+    <details className="cp-finding">
+      <summary>
+        <b>Words we found in the {whatFile(file)}</b>
+        <ChevronDown className="cp-i" aria-hidden />
+      </summary>
+      <div className="cp-finding-body">
+        {draft === null ? (
+          <>
+            {file.text ? <p className="cp-quote app-lines">{file.text}</p> : <p className="cp-muted">We didn’t find any words.</p>}
+            {onCorrect && (
+              <div>
+                <button type="button" className="cp-btn" onClick={() => setDraft(file.text)}>
+                  Correct these words
+                </button>
+              </div>
+            )}
+          </>
+        ) : (
+          <>
+            <label className="cp-field">
+              <span className="cp-small cp-muted">Type exactly what the {whatFile(file)} says.</span>
+              <textarea className="cp-input app-words" rows={4} value={draft} aria-label={`Words in the ${whatFile(file)}`} onChange={(e) => setDraft(e.target.value)} />
+            </label>
+            <div className="cp-row">
+              <button
+                type="button"
+                className="cp-btn"
+                onClick={() => {
+                  onCorrect?.(draft.trim());
+                  setDraft(null);
+                }}
+              >
+                Save the words
+              </button>
+              <button type="button" className="cp-btn cp-btn-quiet" onClick={() => setDraft(null)}>
+                Cancel
+              </button>
+            </div>
+          </>
+        )}
+      </div>
+    </details>
+  );
+}

@@ -421,3 +421,183 @@
 .app-toast .is-note .cp-btn {
   padding-inline: 12px;
 }
+
+.app-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.app-panel {
+  display: grid;
+  gap: var(--space-6);
+  min-width: 0;
+}
+.app-more {
+  justify-content: space-between;
+}
+.app-status {
+  margin-top: var(--space-2);
+}
+.app-top > :first-child:not(:last-child) {
+  flex: 1 1 420px;
+  min-width: 0;
+}
+.cp :is(.title, .app-name, .heading) {
+  overflow-wrap: anywhere;
+}
+.app-lines {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.app-words {
+  font: 400 18px/28px var(--font-serif);
+}
+.app-tight {
+  gap: var(--space-2);
+}
+.app-sub {
+  margin: var(--space-2) 0 0;
+  padding-top: var(--space-6);
+  border-top: 1px solid var(--line);
+  font: 600 16px/24px var(--font-sans);
+}
+.app-facts.is-row {
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+}
+
+/* An ad's own picture is never recolored or cropped. */
+.app-picture {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--canvas);
+  overflow: hidden;
+  line-height: 0;
+}
+button.app-picture {
+  cursor: pointer;
+}
+.app-picture img {
+  display: block;
+  max-width: 100%;
+  max-height: 60vh;
+  margin: 0 auto;
+}
+.app-file {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  overflow-wrap: anywhere;
+}
+.app-added {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+.app-added > img {
+  flex: none;
+  width: 176px;
+  max-width: 40%;
+  max-height: 120px;
+  object-fit: contain;
+  border: 1px solid var(--line);
+  background: var(--canvas);
+  border-radius: var(--radius-md);
+}
+.app-added > div {
+  display: grid;
+  justify-items: start;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.app-added b,
+.app-file b,
+.cp-comment b,
+.app-checking b,
+.app-bar b {
+  font-weight: 600;
+}
+.app-added .cp-btn {
+  margin-left: -12px;
+}
+.cp-drop.is-over {
+  border-color: var(--action);
+  background: var(--action-tint);
+}
+.app-cal.is-below {
+  bottom: auto;
+  top: calc(100% + 6px);
+}
+.app-date-btn[data-invalid] {
+  border: 2px solid var(--rejected);
+}
+.app-numbers {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: var(--space-3);
+  align-items: start;
+}
+.app-under {
+  margin-top: var(--space-2);
+}
+.app-checking {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+.app-checking .cp-spin {
+  flex: none;
+  color: var(--action);
+}
+.app-note {
+  display: flex;
+  gap: var(--space-2);
+  color: var(--ink-muted);
+}
+.app-note .cp-i {
+  margin-top: 2px;
+}
+.cp .app-passed {
+  display: flex;
+  font-weight: 400;
+}
+.cp .cp-finding summary b {
+  overflow-wrap: anywhere;
+}
+.app-inline-diff {
+  margin-top: var(--space-2);
+}
+.app-fixed {
+  gap: 0 var(--space-4);
+}
+.cp-node.is-rejected {
+  border-color: var(--rejected);
+  background: var(--rejected);
+  color: var(--on-action);
+}
+
+/* Stacked rows on a phone lose the table's heading row, so each value says what it is. */
+@media (max-width: 560px) {
+  .cp-table td[data-head]::before {
+    content: attr(data-head) " ";
+    color: var(--ink-muted);
+  }
+}
+@media (max-width: 560px) {
+  .app-bar .cp-bar {
+    gap: var(--space-2);
+    padding: var(--space-3) var(--space-4);
+  }
+  .app-bar .cp-bar > div:first-child {
+    flex-basis: 100%;
+  }
+  .app-bar .cp-bar > .cp-btn {
+    flex: 1 1 auto;
+    padding-inline: var(--space-3);
+  }
+}

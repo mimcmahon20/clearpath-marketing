@@ -49,7 +49,8 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   const dismiss = useCallback((id: number) => setNotes((all) => all.filter((n) => n.id !== id)), []);
   const say = useCallback((text: string, mail = false) => {
     const id = ++ids;
-    setNotes((all) => [...all.slice(-2), { id, text, mail }]);
+    // A new note takes the place of the last one. Emails stay until they have had their time.
+    setNotes((all) => [...all.filter((n) => n.mail).slice(-2), { id, text, mail }]);
   }, []);
   const clearUndo = useCallback(() => setUndo(null), []);
   const offerUndo = useCallback((toast: Omit<UndoToast, "id">) => setUndo({ ...toast, id: ++ids }), []);
