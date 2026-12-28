@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { setShortcuts } from "@/lib/data/actions";
+import { countClick, setShortcuts } from "@/lib/data/actions";
 import { useApp } from "./app-state";
 import { Dialog } from "./dialog";
 
@@ -11,6 +11,9 @@ export const Key = ({ children }: { children: ReactNode }) => (
     {children}
   </kbd>
 );
+
+/** Counts a click on something that has a key. True once, when it is time to mention the key. Touch screens have none. */
+export const earnedTip = (action: string) => window.matchMedia("(hover: hover)").matches && countClick(action);
 
 export interface Shortcut {
   key: string;

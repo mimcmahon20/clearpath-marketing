@@ -11,9 +11,9 @@ import { HistoryButton } from "@/components/history";
 import { BeforeAfter, Empty, ErrorText, Field } from "@/components/parts";
 import { pickedWords } from "@/components/pick-words";
 import { Shell } from "@/components/shell";
-import { Key, Shortcuts } from "@/components/shortcuts";
+import { earnedTip, Key, Shortcuts } from "@/components/shortcuts";
 import { Verdicts, Where } from "@/components/verdicts";
-import { addComment, countClick, decisionState, openAd, removeComment, setSkipped, skipAd } from "@/lib/data/actions";
+import { addComment, decisionState, openAd, removeComment, setSkipped, skipAd } from "@/lib/data/actions";
 import { shortDay } from "@/lib/dates";
 import { filesOf, getVersion, reviewQueue, sentVersion, whyShown } from "@/lib/derive";
 import { productLabel, publisherLabel } from "@/lib/labels";
@@ -62,7 +62,7 @@ function ReviewQueue({ wanted }: { wanted: string | null }) {
     skipAd(id);
     offerUndo({
       text: `Skipped ${name} for now`,
-      tip: clicked && countClick("skip") ? "Next time, press S" : undefined,
+      tip: clicked && earnedTip("skip") ? "Next time, press S" : undefined,
       undo: () => {
         setSkipped(before);
         back(id);

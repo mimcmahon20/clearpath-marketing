@@ -1,13 +1,13 @@
 "use client";
 
 import { useState, type MouseEvent } from "react";
-import { countClick, decide, decisionState, undoDecision } from "@/lib/data/actions";
+import { decide, decisionState, undoDecision } from "@/lib/data/actions";
 import { store } from "@/lib/data/store";
 import type { Ad, Data } from "@/lib/types";
 import { useApp } from "./app-state";
 import { Dialog } from "./dialog";
 import { Field } from "./parts";
-import { Key, type Shortcut } from "./shortcuts";
+import { earnedTip, Key, type Shortcut } from "./shortcuts";
 
 type Kind = "approved" | "changes" | "rejected";
 
@@ -42,7 +42,7 @@ export function useDecision(ad: Ad | undefined, { before, onNothingToChange, onD
       return;
     }
     const unsent = kind !== "changes" && state.mine.length > 0;
-    const tip = clicked && countClick(kind) ? `Next time, press ${KEYS[kind]}` : undefined;
+    const tip = clicked && earnedTip(kind) ? `Next time, press ${KEYS[kind]}` : undefined;
     offerUndo({
       adId: ad.id,
       text: DONE[kind](ad.name),
