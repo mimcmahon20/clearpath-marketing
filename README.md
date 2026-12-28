@@ -120,3 +120,8 @@ Next.js 16, React 19 and TypeScript, deployed on Vercel.
 | `src/lib/tour` | The guided tour’s steps and layout. `src/components/tour.tsx` draws it |
 | `tests` | Unit tests |
 | `e2e` | Browser tests, including a slow, busy or broken Claude |
+| `scripts` | Draws the sample ads (`sample-ads.mjs` holds their designs) |
+
+## Sample ads
+
+Every brand, partner and creator in the sample ads is made up. The photos are real and used under CC BY 2.0. [Photo credits](public/samples/CREDITS.md) names each photographer.

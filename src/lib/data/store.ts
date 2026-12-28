@@ -1,7 +1,7 @@
 import type { Data, Settings } from "../types";
 import * as db from "./db";
 import type { Change, Row, Table } from "./db";
-import { seed } from "./seed";
+import { refreshSamples, seed } from "./seed";
 
 /**
  * One copy of the data in memory that the screens read, saved to the browser behind it.
@@ -49,11 +49,9 @@ async function start() {
   let data: Data | null = null;
   let kept = true;
   try {
-    data = await db.load();
-    if (!data) {
-      data = seed(Date.now());
-      await db.replaceAll(data);
-    }
+    const saved = await db.load();
+    data = saved ? refreshSamples(saved, Date.now()) : seed(Date.now());
+    if (data !== saved) await db.replaceAll(data);
   } catch {
     kept = false;
     data ??= seed(Date.now());

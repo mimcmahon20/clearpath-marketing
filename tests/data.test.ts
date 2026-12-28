@@ -1,8 +1,9 @@
 import "fake-indexeddb/auto";
+import { existsSync } from "node:fs";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import * as act from "@/lib/data/actions";
 import { load, wipe } from "@/lib/data/db";
-import { LISTING_ID, seed } from "@/lib/data/seed";
+import { LISTING_ID, refreshSamples, seed } from "@/lib/data/seed";
 import { resetEverything, store } from "@/lib/data/store";
 import { addDays, addMonths, DAY, toDay } from "@/lib/dates";
 import { commentsOn, history, metrics, reviewQueue, riskOf, sentVersion, standing, waitingAds, workingVersion } from "@/lib/derive";
@@ -45,6 +46,34 @@ describe("sample ads", () => {
       const v = sentVersion(data(), ad)!;
       expect([ad.id, runRules(ad.product!, [{ id: "words", text: v.words }]).map((f) => f.rule)]).toEqual([ad.id, []]);
     }
+  });
+
+  it("have pictures that say nothing the rules would stop in an approved ad", () => {
+    for (const ad of Object.values(data().ads)) {
+      if (ad.status !== "approved") continue;
+      const files = sentVersion(data(), ad)!.fileIds.map((id) => data().files[id]);
+      expect([ad.id, runRules(ad.product!, files.map((f) => ({ id: f.id, text: f.text }))).map((f) => f.quote)]).toEqual([ad.id, []]);
+    }
+  });
+
+  it("all have a picture that ships with the app", () => {
+    for (const f of Object.values(data().files)) expect(existsSync(`public${f.src}`), f.src).toBe(true);
+  });
+
+  it("are replaced for a returning visitor, whose own ads stay", () => {
+    const id = act.saveDraft(act.sampleForm("clean", "2030-01-01"));
+    act.addComment(LISTING_ID, { kind: "ad" }, "Old comment");
+    const old = structuredClone(data());
+    old.settings.samples = undefined;
+    old.ads["gone"] = { ...old.ads[id], id: "gone" };
+    const file = old.versions[`${id}:v1`].fileIds[0];
+    old.files[file].src = "/samples/generic-card.png";
+    const now = refreshSamples(old, Date.now());
+    expect(Object.keys(now.ads).sort()).toEqual([...Object.keys(seed(0).ads), id, "gone"].sort());
+    expect(now.versions[`${id}:v1`]).toEqual(old.versions[`${id}:v1`]);
+    expect(now.files[file]).toMatchObject({ id: file, src: "/samples/card-compare.jpg", text: "", readBy: null });
+    expect(Object.values(now.comments).some((c) => c.text === "Old comment")).toBe(false);
+    expect(refreshSamples(now, Date.now())).toBe(now);
   });
 
   it("place every comment on words that are in the ad", () => {

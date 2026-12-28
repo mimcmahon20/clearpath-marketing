@@ -1,0 +1,242 @@
+{
+  "living": {
+    "id": "1ead457c867be1cd",
+    "set": "validation",
+    "title": "Park Inn Trysil Mountain Resort",
+    "author": "Trysil",
+    "page": "https://www.flickr.com/photos/trysil/6498609087/",
+    "license": "https://creativecommons.org/licenses/by/2.0/"
+  },
+  "porch": {
+    "id": "c855d1359cb6f55a",
+    "set": "test",
+    "title": "Trim All Painted",
+    "author": "Scott Robinson",
+    "page": "https://www.flickr.com/photos/clearlyambiguous/3805441322",
+    "license": "https://creativecommons.org/licenses/by/2.0/"
+  },
+  "snow": {
+    "id": "06358abb2ea99449",
+    "set": "test",
+    "title": "Gurmes House Dec 2008",
+    "author": "docentjoyce",
+    "page": "https://www.flickr.com/photos/docentjoyce/3141739177",
+    "license": "https://creativecommons.org/licenses/by/2.0/"
+  },
+  "latte": {
+    "id": "03e20f16eafbf89a",
+    "set": "test",
+    "title": "Latte with a dsign",
+    "author": "Joanna Bourne",
+    "page": "https://www.flickr.com/photos/66992990@N00/8381412852",
+    "license": "https://creativecommons.org/licenses/by/2.0/"
+  },
+  "bills": {
+    "id": "2e341bac9f4e4c6b",
+    "set": "test",
+    "title": "Untitled",
+    "author": "Soutaro Matsumoto",
+    "page": "https://www.flickr.com/photos/soutaro/6240207133",
+    "license": "https://creativecommons.org/licenses/by/2.0/"
+  },
+  "cottage": {
+    "id": "aa7070f36a0ce1c1",
+    "set": "test",
+    "title": "2354, boulevard Gouin Est (Ahuntsic-Cartierville)",
+    "author": "Parcours riverain - Ville de Montréal",
+    "page": "https://www.flickr.com/photos/parcoursriverain/18491335689",
+    "license": "https://creativecommons.org/licenses/by/2.0/"
+  },
+  "townhouses": {
+    "id": "02539d32a56b0a52",
+    "set": "test",
+    "title": "Untitled",
+    "author": "HomeAid Northern Virginia",
+    "page": "https://www.flickr.com/photos/homeaidnova/5755582326",
+    "license": "https://creativecommons.org/licenses/by/2.0/"
+  },
+  "deck": {
+    "id": "1b6ef41ff63e94e7",
+    "set": "test",
+    "title": "27 Birchwood Drive North Kingstown RI",
+    "author": "Ginny Lacey Gorman",
+    "page": "https://www.flickr.com/photos/ginnylgorman/4698542480",
+    "license": "https://creativecommons.org/licenses/by/2.0/"
+  },
+  "coffee": {
+    "id": "2425c900efde22df",
+    "set": "test",
+    "title": "IMG_0049",
+    "author": "matt buchanan",
+    "page": "https://www.flickr.com/photos/mattbuchanan/4040676782",
+    "license": "https://creativecommons.org/licenses/by/2.0/"
+  },
+  "stone": {
+    "id": "b16522f182d91220",
+    "set": "test",
+    "title": "New York 2005 110",
+    "author": "surprise truck",
+    "page": "https://www.flickr.com/photos/just1page/1552634769",
+    "license": "https://creativecommons.org/licenses/by/2.0/"
+  },
+  "candle": {
+    "id": "81d71fa7ba420f98",
+    "set": "validation",
+    "title": "merry xmas",
+    "author": "Daniel Novta",
+    "page": "https://www.flickr.com/photos/vanf/5293170030",
+    "license": "https://creativecommons.org/licenses/by/2.0/"
+  },
+  "leaves": {
+    "id": "081e90753d889cb9",
+    "set": "test",
+    "title": "Autumn Reaching",
+    "author": "Janice Marie Foote",
+    "page": "https://www.flickr.com/photos/jmf1007/10177041505",
+    "license": "https://creativecommons.org/licenses/by/2.0/"
+  },
+  "boxes": {
+    "id": "318d7d2b6bc9c501",
+    "set": "test",
+    "title": "SC5832 boxes of parts",
+    "author": "Patrick Finnegan",
+    "page": "https://www.flickr.com/photos/vax-o-matic/2545654709",
+    "license": "https://creativecommons.org/licenses/by/2.0/"
+  },
+  "pencils": {
+    "id": "e34311447e46b5e7",
+    "set": "validation",
+    "title": "Color me",
+    "author": "varun suresh",
+    "page": "https://www.flickr.com/photos/varun/320627985",
+    "license": "https://creativecommons.org/licenses/by/2.0/"
+  },
+  "palms": {
+    "id": "23e299409e0004bd",
+    "set": "test",
+    "title": "papel-de-parede-de-paisagem",
+    "author": "chopeiro",
+    "page": "https://www.flickr.com/photos/choppeiro/4166138814",
+    "license": "https://creativecommons.org/licenses/by/2.0/"
+  },
+  "kitchen": {
+    "id": "641bb4b2ff9611ff",
+    "set": "test",
+    "title": "Nine Elms Battersea: Embassy Garden's show apartments",
+    "author": "EG Focus",
+    "page": "https://www.flickr.com/photos/egfocus/9089723477",
+    "license": "https://creativecommons.org/licenses/by/2.0/"
+  },
+  "suburb": {
+    "id": "5d4f1369b5b60e3f",
+    "set": "test",
+    "title": "Our sky neighborhood",
+    "author": "daveynin",
+    "page": "https://www.flickr.com/photos/daveynin/526518660",
+    "license": "https://creativecommons.org/licenses/by/2.0/"
+  },
+  "table": {
+    "id": "0579dc08d5951958",
+    "set": "test",
+    "title": "Wedding Decoration",
+    "author": "teodorpk",
+    "page": "https://www.flickr.com/photos/71195941@N06/9231746279",
+    "license": "https://creativecommons.org/licenses/by/2.0/"
+  },
+  "lawn": {
+    "id": "a0b518e107b92048",
+    "set": "validation",
+    "title": "Walpole and Holyoke-8",
+    "author": "jeff_holmes",
+    "page": "https://www.flickr.com/photos/21236867@N00/4812604820",
+    "license": "https://creativecommons.org/licenses/by/2.0/"
+  },
+  "road": {
+    "id": "12267afb79b133b9",
+    "set": "test",
+    "title": "Nevada Highway",
+    "author": "Rick Cooper",
+    "page": "https://www.flickr.com/photos/randa/4416121700",
+    "license": "https://creativecommons.org/licenses/by/2.0/"
+  },
+  "notebook": {
+    "id": "07caab7b663b7e86",
+    "set": "validation",
+    "title": "Moleskine a quadretti e grafite",
+    "author": "Gilberto Taccari",
+    "page": "https://www.flickr.com/photos/hummyhummy/2659815920",
+    "license": "https://creativecommons.org/licenses/by/2.0/"
+  },
+  "door": {
+    "id": "08b33e22ca2eed03",
+    "set": "test",
+    "title": "DSCN9089.JPG",
+    "author": "bDom - artiste - www.bdom.info",
+    "page": "https://www.flickr.com/photos/bdom/2054827904",
+    "license": "https://creativecommons.org/licenses/by/2.0/"
+  },
+  "toothbrush": {
+    "id": "70968cf0dbe4e838",
+    "set": "test",
+    "title": "237",
+    "author": "Ralph Aichinger",
+    "page": "https://www.flickr.com/photos/sooperkuh/4886104687",
+    "license": "https://creativecommons.org/licenses/by/2.0/"
+  },
+  "vegetables": {
+    "id": "729cb09b2648bf1b",
+    "set": "test",
+    "title": "Mercado de la Colonia Tovar",
+    "author": "Cirofono",
+    "page": "https://www.flickr.com/photos/ciroduran/635080493",
+    "license": "https://creativecommons.org/licenses/by/2.0/"
+  },
+  "sofa": {
+    "id": "0db98063ea0e1d30",
+    "set": "test",
+    "title": "Old Swan House",
+    "author": "Herry Lawford",
+    "page": "https://www.flickr.com/photos/herry/15373718264",
+    "license": "https://creativecommons.org/licenses/by/2.0/"
+  },
+  "colors": {
+    "id": "d4be862878bc085e",
+    "set": "validation",
+    "title": "Rainbows",
+    "author": "Caleb Roenigk",
+    "page": "https://www.flickr.com/photos/crdot/5507238935",
+    "license": "https://creativecommons.org/licenses/by/2.0/"
+  },
+  "cup": {
+    "id": "0aec86633421382f",
+    "set": "test",
+    "title": "Flat white coffee at Axil Coffee in Hawthorn",
+    "author": "Katherine Lim",
+    "page": "https://www.flickr.com/photos/ultrakml/17350959312",
+    "license": "https://creativecommons.org/licenses/by/2.0/"
+  },
+  "brick": {
+    "id": "5807548c98054d4b",
+    "set": "test",
+    "title": "1206 Apperson Street",
+    "author": "Taber Andrew Bain",
+    "page": "https://www.flickr.com/photos/andrewbain/774875515",
+    "license": "https://creativecommons.org/licenses/by/2.0/"
+  },
+  "solar": {
+    "id": "52b9d82c2ffb3bec",
+    "set": "test",
+    "title": "Paneles solares y repetidor al fondo",
+    "author": "Fernando Tomás",
+    "page": "https://www.flickr.com/photos/bambino/11350061",
+    "license": "https://creativecommons.org/licenses/by/2.0/"
+  },
+  "yard": {
+    "id": "3837f58d7ac6991b",
+    "set": "test",
+    "title": "Front entry with berm",
+    "author": "Peg Syverson",
+    "page": "https://www.flickr.com/photos/syverson/3541036786",
+    "license": "https://creativecommons.org/licenses/by/2.0/"
+  }
+}

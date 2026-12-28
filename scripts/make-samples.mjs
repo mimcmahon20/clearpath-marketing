@@ -1,27 +1,65 @@
-// Draws the sample ads' pictures into public/samples. Run it after changing samples.json.
-import { mkdir, readFile } from "node:fs/promises";
+// Draws the sample ads' pictures into public/samples and writes what they say to src/lib/data/samples.json.
+// Run it after changing sample-ads.mjs: NODE_USE_ENV_PROXY=1 node scripts/make-samples.mjs [name ...]
+import { mkdir, readFile, readdir, rm, stat, writeFile } from "node:fs/promises";
+import os from "node:os";
 import path from "node:path";
 import { chromium } from "@playwright/test";
+import { ADS, STYLES } from "./sample-ads.mjs";
 
 const root = path.resolve(import.meta.dirname, "..");
-const samples = JSON.parse(await readFile(path.join(root, "src/lib/data/samples.json"), "utf8"));
-const font = (await readFile(path.join(root, "src/app/fonts/PublicSans.woff2"))).toString("base64");
 const out = path.join(root, "public/samples");
-await mkdir(out, { recursive: true });
+const listFile = path.join(root, "src/lib/data/samples.json");
+const cache = path.join(os.tmpdir(), "clearpath-photos");
+await Promise.all([out, cache].map((d) => mkdir(d, { recursive: true })));
 
-const TONES = { petrol: "#0b4f5f", forest: "#1d5138", navy: "#24407a", plum: "#6a2f5b" };
-const browser = await chromium.launch({ channel: process.env.CI ? undefined : "chrome" });
-const page = await browser.newPage({ viewport: { width: 1200, height: 420 } });
-for (const [name, { tone, lines, logo }] of Object.entries(samples)) {
-  await page.setContent(`<style>
-    @font-face { font-family: P; src: url(data:font/woff2;base64,${font}); font-weight: 100 900 }
-    body { margin: 0; height: 420px; box-sizing: border-box; padding: 0 64px; display: grid; align-content: center; gap: 12px;
-      background: ${TONES[tone]}; color: #fff; font: 800 68px/84px P; letter-spacing: -.01em; position: relative; overflow: hidden }
-    p { margin: 0; position: relative } p + p { font-weight: 600; font-size: 52px; line-height: 64px; opacity: .94 }
-    i { position: absolute; right: -90px; bottom: -170px; width: 460px; height: 460px; border-radius: 50%; background: #fff; opacity: .07 }
-    b { position: absolute; right: 40px; top: 32px; font: 700 28px/40px P; border: 2px solid #fff; border-radius: 8px; padding: 2px 16px }
-  </style><i></i>${lines.map((l) => `<p>${l}</p>`).join("")}${logo ? `<b>${logo}</b>` : ""}`);
+const font = async (name) => `data:font/woff2;base64,${(await readFile(path.join(root, `src/app/fonts/${name}.woff2`))).toString("base64")}`;
+const faces = `@font-face { font-family: P; src: url(${await font("PublicSans")}); font-weight: 100 900 } @font-face { font-family: S; src: url(${await font("SourceSerif4")}); font-weight: 200 900 }`;
+
+const PHOTOS = JSON.parse(await readFile(path.join(root, "scripts/sample-photos.json"), "utf8"));
+async function photo(name) {
+  const { id, set } = PHOTOS[name];
+  const file = path.join(cache, `${id}.jpg`);
+  let bytes = await readFile(file).catch(() => null);
+  if (!bytes) {
+    const answer = await fetch(`https://open-images-dataset.s3.amazonaws.com/${set}/${id}.jpg`);
+    if (!answer.ok) throw new Error(`Couldn't get the photo "${name}": ${answer.status}`);
+    bytes = Buffer.from(await answer.arrayBuffer());
+    await writeFile(file, bytes);
+  }
+  return `data:image/jpeg;base64,${bytes.toString("base64")}`;
+}
+
+const only = process.argv.slice(2);
+const samples = only.length ? JSON.parse(await readFile(listFile, "utf8")) : {};
+const browser = await chromium.launch({ channel: process.env.PW_CHANNEL, executablePath: process.env.PW_CHROMIUM });
+const page = await browser.newPage({ viewport: { width: 1200, height: 700 } });
+for (const [name, html] of Object.entries(ADS)) {
+  if (only.length && !only.includes(name)) continue;
+  let body = html;
+  for (const [all, key] of html.matchAll(/photo:(\w+)/g)) body = body.replaceAll(all, await photo(key));
+  await page.setContent(`<style>${faces}${STYLES}</style>${body}`);
   await page.evaluate(() => document.fonts.ready);
-  await page.screenshot({ path: path.join(out, `${name}.png`) });
+  const ad = page.locator("body > div");
+  const spills = await ad.evaluate((el) => [...el.querySelectorAll(".copy, .offer-main, .offer-side, .quick, .button")].filter((e) => e.scrollHeight > e.clientHeight + 6 || e.scrollWidth > e.clientWidth + 1).map((e) => e.className || e.tagName));
+  if (spills.length) console.warn(`${name}: the words don't fit in ${spills.join(", ")}`);
+  const words = await ad.evaluate((el) => {
+    const seal = el.querySelector("textPath")?.textContent;
+    return [...el.innerText.split("\n"), ...(seal ? [seal] : [])].map((l) => l.replace(/\s+/g, " ").trim()).filter(Boolean);
+  });
+  const file = path.join(out, `${name}.jpg`);
+  await ad.screenshot({ path: file, type: "jpeg", quality: 82 });
+  samples[name] = { size: (await stat(file)).size, words };
 }
 await browser.close();
+const ordered = Object.fromEntries(Object.keys(ADS).map((name) => [name, samples[name]]));
+await writeFile(listFile, JSON.stringify(ordered, null, 2) + "\n");
+
+const used = Object.entries(PHOTOS).filter(([key]) => Object.values(ADS).some((html) => html.includes(`photo:${key})`)));
+await writeFile(
+  path.join(out, "CREDITS.md"),
+  `# Photo credits\n\nThe brands, partners and people in the sample ads are made up. The photos in them are real, come from Flickr through Google's Open Images, and are used under CC BY 2.0. Each one was cropped, and some have words over them. The photographers have no link to this project.\n\n${used
+    .map(([, p]) => `- [${p.title.replace(/[[\]]/g, "") || "Untitled"}](${p.page}) by ${p.author}, [CC BY 2.0](${p.license})`)
+    .join("\n")}\n`,
+);
+const keep = new Set([...Object.keys(ADS).map((n) => `${n}.jpg`), "CREDITS.md"]);
+for (const f of await readdir(out)) if (!keep.has(f)) await rm(path.join(out, f));

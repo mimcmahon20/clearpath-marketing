@@ -44,6 +44,24 @@ export function MarkedText({ text, marks }: { text: string; marks: Mark[] }) {
   return <>{out}</>;
 }
 
+/** The marked lines of a picture. The picture itself shows the rest. */
+function MarkedLines({ text, marks }: { text: string; marks: Mark[] }) {
+  let at = 0;
+  const lines = text.split("\n").map((line) => {
+    const start = at;
+    at += line.length + 1;
+    return { line, start, marks: marks.filter((m) => m.start < start + line.length && m.end > start) };
+  });
+  return lines
+    .filter((l) => l.marks.length)
+    .map((l) => (
+      <Fragment key={l.start}>
+        <MarkedText text={l.line} marks={l.marks.map((m) => ({ ...m, start: Math.max(0, m.start - l.start), end: Math.min(l.line.length, m.end - l.start) }))} />
+        {"\n"}
+      </Fragment>
+    ));
+}
+
 // One address per file for as long as the page is open. A file's contents never change under one id.
 const urls = new Map<string, string>();
 
@@ -89,7 +107,7 @@ export function AdView({ words, files, marks = [], onPicture, wordsRef, slot }: 
             <FilePicture file={f} onClick={onPicture} />
             {(mine.length > 0 || f.kind === "script") && f.text && (
               <p className="cp-quote app-lines">
-                <MarkedText text={f.text} marks={mine} />
+                {f.kind === "script" ? <MarkedText text={f.text} marks={mine} /> : <MarkedLines text={f.text} marks={mine} />}
               </p>
             )}
           </Fragment>
