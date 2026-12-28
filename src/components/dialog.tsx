@@ -3,7 +3,7 @@
 import { useEffect, useId, useRef, type ReactNode } from "react";
 
 /** A popup. The browser's own dialog keeps focus inside, closes on Escape and gives focus back. */
-export function Dialog({ open, onClose, title, sub, children }: { open: boolean; onClose: () => void; title: string; sub?: string; children: ReactNode }) {
+export function Dialog({ open, onClose, title, sub, full, children }: { open: boolean; onClose: () => void; title: string; sub?: string; /** Fills the screen, for looking at a picture. */ full?: boolean; children: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null);
   const id = useId();
   useEffect(() => {
@@ -15,9 +15,12 @@ export function Dialog({ open, onClose, title, sub, children }: { open: boolean;
   return (
     <dialog
       ref={ref}
-      className="cp-dialog"
+      className={`cp-dialog${full ? " is-full" : ""}`}
       aria-labelledby={id}
-      onClose={onClose}
+      onClose={(e) => {
+        // React also passes on the close of a popup opened from inside this one.
+        if (e.target === e.currentTarget) onClose();
+      }}
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}

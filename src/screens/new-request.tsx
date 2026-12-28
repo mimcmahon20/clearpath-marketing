@@ -4,11 +4,12 @@ import { FileText } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
-import { fileUrl } from "@/components/ad-view";
+import { fileUrl, pictureAlt } from "@/components/ad-view";
 import { useApp } from "@/components/app-state";
 import { DatePicker } from "@/components/date-picker";
 import { FileDrop } from "@/components/file-drop";
 import { ErrorText, Field, MissingAd, Need, Radios, Steps } from "@/components/parts";
+import { Picture } from "@/components/picture";
 import { Shell } from "@/components/shell";
 import { Shortcuts } from "@/components/shortcuts";
 import { MAX_FILES, MAX_WORDS } from "@/lib/check/shared";
@@ -210,8 +211,7 @@ function RequestForm({ data, id, sample }: { data: Data; id?: string; sample: Sa
               const url = fileUrl(f);
               return (
                 <div key={f.id} className="app-added">
-                  {/* eslint-disable-next-line @next/next/no-img-element -- the marketer's own file */}
-                  {url ? <img src={url} alt="" /> : <FileText className="cp-i" aria-hidden />}
+                  {url ? <Picture file={f} url={url} alt={pictureAlt(f)} small /> : <FileText className="cp-i" aria-hidden />}
                   <div>
                     <b>{f.name}</b>
                     <button type="button" className="cp-btn cp-btn-quiet" aria-label={`Remove ${f.name}`} onClick={() => set({ files: form.files.filter((x) => x.id !== f.id) })}>

@@ -255,14 +255,17 @@ function Passed({ list, other }: { list: string[]; other: boolean }) {
         </b>
         <ChevronDown className="cp-i" aria-hidden />
       </summary>
-      <ul className="cp-finding-body">
-        {list.map((text) => (
-          <li key={text} className="cp-status is-approved app-passed">
-            <Check className="cp-i" aria-hidden />
-            {text}
-          </li>
-        ))}
-      </ul>
+      {/* The list sits in its own box: lists have no padding of their own here. */}
+      <div className="cp-finding-body">
+        <ul className="cp-stack app-tight">
+          {list.map((text) => (
+            <li key={text} className="cp-status is-approved app-passed">
+              <Check className="cp-i" aria-hidden />
+              {text}
+            </li>
+          ))}
+        </ul>
+      </div>
     </details>
   );
 }

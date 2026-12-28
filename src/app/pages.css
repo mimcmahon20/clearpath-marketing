@@ -508,7 +508,110 @@
   line-height: 0;
 }
 button.app-picture {
-  cursor: pointer;
+  position: relative;
+  cursor: zoom-in;
+}
+.app-picture.is-small {
+  flex: none;
+  width: 176px;
+  max-width: 40%;
+  border: 1px solid var(--line);
+}
+.app-picture.is-small img {
+  max-height: 120px;
+}
+/* Says that the picture opens. Dark in both themes, because it sits on the ad. */
+.app-larger {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-md);
+  background: rgba(19, 32, 31, 0.72);
+  color: #fff;
+}
+.app-larger .cp-i {
+  width: 18px;
+  height: 18px;
+}
+.app-picture:hover .app-larger {
+  background: rgb(19, 32, 31);
+}
+.cp .cp-dialog.is-full {
+  width: calc(100vw - 32px);
+  max-width: none;
+  height: calc(100dvh - 32px);
+  max-height: none;
+  overflow: hidden;
+}
+.cp-dialog.is-full[open] {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+}
+.is-full .cp-dialog-top > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.is-full .cp-dialog-body {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+}
+.app-large {
+  container-type: size;
+  display: grid;
+  place-items: safe center;
+  overflow: auto;
+  background: var(--canvas);
+}
+.app-large button {
+  display: block;
+  width: calc(min(100cqw, 100cqh * var(--ratio)) * var(--zoom, 1));
+  padding: 0;
+  border: 0;
+  background: none;
+  line-height: 0;
+  cursor: zoom-in;
+}
+.app-large button.is-zoomed {
+  --zoom: 2.5;
+  cursor: zoom-out;
+}
+.app-large button:focus-visible {
+  outline-offset: -3px;
+}
+.app-large img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.app-large-foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border-top: 1px solid var(--line);
+}
+.app-on-picture {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+}
+@media (max-width: 560px) {
+  .app-large-foot {
+    flex-wrap: nowrap;
+    padding-inline: var(--space-3);
+  }
+  .app-large-foot .cp-btn {
+    flex: 1 1 auto;
+    padding-inline: var(--space-2);
+  }
 }
 .app-picture img {
   display: block;
@@ -530,16 +633,6 @@ button.app-picture {
   display: flex;
   align-items: center;
   gap: var(--space-4);
-}
-.app-added > img {
-  flex: none;
-  width: 176px;
-  max-width: 40%;
-  max-height: 120px;
-  object-fit: contain;
-  border: 1px solid var(--line);
-  background: var(--canvas);
-  border-radius: var(--radius-md);
 }
 .app-added > div {
   display: grid;
@@ -596,7 +689,11 @@ button.app-picture {
 }
 .cp .app-passed {
   display: flex;
+  align-items: flex-start;
   font-weight: 400;
+}
+.app-passed .cp-i {
+  margin-top: 2px;
 }
 .cp .cp-finding summary b {
   overflow-wrap: anywhere;

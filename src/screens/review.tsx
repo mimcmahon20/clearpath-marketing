@@ -209,8 +209,18 @@ function ReviewOne({ data, ad, left, why, onNext, onUndo, onSkip }: { data: Data
       <div className="app-cols">
         <div className="app-stay" style={{ flex: "3 1 440px" }}>
           <section className="cp-card cp-stack" aria-label="The ad" data-tour="ad" onMouseUp={() => setTimeout(commentOnPicked)}>
-            <AdView ad={ad} words={version.words} files={files} marks={marks} onPicture={() => write({ kind: "image" })} wordsRef={(el) => void (words.current = el)} />
-            <p className="cp-small cp-muted">{pictured(files) ? (version.words ? "Select any words, or the image, to comment." : "Select the image to comment.") : "Select any words to comment."}</p>
+            <AdView ad={ad} words={version.words} files={files} marks={marks} onCommentPicture={() => write({ kind: "image" })} wordsRef={(el) => void (words.current = el)} />
+            {pictured(files) ? (
+              <div className="app-on-picture">
+                {version.words && <p className="cp-small cp-muted">Select any words to comment on them.</p>}
+                <button type="button" className="cp-btn" onClick={() => write({ kind: "image" })}>
+                  <MessageSquarePlus className="cp-i" aria-hidden />
+                  Comment on the image
+                </button>
+              </div>
+            ) : (
+              <p className="cp-small cp-muted">Select any words to comment.</p>
+            )}
             {files.map((f) => (
               <FoundWords key={f.id} file={f} />
             ))}
