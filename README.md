@@ -93,6 +93,7 @@ On the live app, and on yours once a key is set, the words and pictures of any a
 
 ```bash
 npm test            # unit tests for the rules, the data and the text handling
+npm run build && npm run test:e2e   # browser tests, with a stand-in for Claude, so they cost nothing
 npm run typecheck
 npm run lint
 ```
@@ -110,3 +111,4 @@ Next.js 16, React 19 and TypeScript, deployed on Vercel.
 | `src/lib/check` | How Claude is asked, and how its answers are filtered and combined |
 | `src/lib/data` | Browser storage, actions and sample ads |
 | `tests` | Unit tests |
+| `e2e` | Browser tests, including a slow, busy or broken Claude |
