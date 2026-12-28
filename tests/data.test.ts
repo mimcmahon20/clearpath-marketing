@@ -8,6 +8,8 @@ import { resetEverything, store } from "@/lib/data/store";
 import { addDays, addMonths, DAY, toDay } from "@/lib/dates";
 import { commentsOn, history, metrics, reviewQueue, riskOf, sentVersion, standing, waitingAds, workingVersion } from "@/lib/derive";
 import { fillFix, runRules } from "@/lib/rules";
+import { foldTwins } from "@/lib/check/twins";
+import { shownIn } from "@/lib/text";
 
 const data = () => store.getSnapshot().data!;
 const settle = () => new Promise((r) => setTimeout(r, 60));
@@ -53,6 +55,14 @@ describe("sample ads", () => {
       if (ad.status !== "approved") continue;
       const files = sentVersion(data(), ad)!.fileIds.map((id) => data().files[id]);
       expect([ad.id, runRules(ad.product!, files.map((f) => ({ id: f.id, text: f.text }))).map((f) => f.quote)]).toEqual([ad.id, []]);
+    }
+  });
+
+  it("have words that are in the picture when it shows the whole ad, and are not when they sit beside it", () => {
+    const beside = [LISTING_ID, "fall-rates", "card-review", "card-compare", "kitchen", "wedding", "car-repair", "contactless"];
+    for (const v of Object.values(data().versions)) {
+      const text = v.fileIds.map((id) => data().files[id].text).join("\n");
+      expect([v.id, shownIn(v.words, text)]).toEqual([v.id, beside.includes(v.adId) ? (v.adId === "contactless" ? "some" : "none") : "all"]);
     }
   });
 
@@ -176,6 +186,39 @@ it("goes all the way round: changes, fix, still not fixed, fix, approved", () =>
     "Version 3 sent",
     "Approved",
   ]);
+});
+
+describe("a problem in the words and in the picture of them", () => {
+  const words = "You’re pre-approved for a loan. Apply today.";
+  const start = () => {
+    const file = { ...act.sampleForm("tour", "2030-01-01").files[0], id: "pic", text: words };
+    const id = act.saveDraft({ ...act.sampleForm("mistakes", "2030-01-01"), files: [file], words });
+    const found = foldTwins(runRules("loan", [{ id: "words", text: words }, { id: "pic", text: words }]), words);
+    act.saveFindings(id, { key: "k", at: 1, mode: "basic" }, found, {}, "browser");
+    return { id, v: () => workingVersion(data(), data().ads[id])! };
+  };
+  it("is one finding, and one reason keeps both", () => {
+    const { id, v } = start();
+    expect(v().findings.map((f) => [f.source, f.also?.length])).toEqual([["words", 1]]);
+    act.answerFinding(id, v().findings[0].id, { kind: "kept", reason: "Because" });
+    expect(act.readyToSend(v())).toBe(true);
+  });
+  it("comes up for the picture once the words are fixed, and goes when they are put back", () => {
+    const { id, v } = start();
+    const [f] = v().findings;
+    act.takeFix(id, f.id, f.fix!.after);
+    expect(v().findings.map((x) => [x.source, x.answer?.kind ?? "open"])).toEqual([["words", "fixed"], ["pic", "open"]]);
+    act.reopenFinding(id, f.id);
+    expect(v().findings.map((x) => [x.source, x.answer?.kind ?? "open"])).toEqual([["words", "open"]]);
+    act.takeFix(id, f.id, f.fix!.after);
+    act.swapFile(id, "pic", act.sampleForm("tour", "2030-01-01").files[0]);
+    expect(v().findings.every((x) => x.answer)).toBe(true);
+  });
+  it("says how much of the words a picture shows", () => {
+    expect(shownIn(words, "ClearPath\nYou're pre-approved\nfor a loan\nApply today")).toBe("all");
+    expect(shownIn("See if you prequalify. Pick an amount that suits you.", "Pick an amount\nthat suits you")).toBe("some");
+    expect(shownIn(words, "Personal loans\nCheck your rate")).toBe("none");
+  });
 });
 
 describe("answering findings", () => {

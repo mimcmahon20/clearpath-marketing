@@ -53,7 +53,7 @@ export function AdDialog({ ad, onClose, marketer }: { ad: Ad | null; onClose: ()
             </p>
           </div>
         )}
-        <AdView words={version.words} files={filesOf(data, version)} />
+        <AdView ad={ad} words={version.words} files={filesOf(data, version)} />
         {state && (state.canRun || marketer) && (
           <div className="cp-row">
             {marketer && state.tone && (

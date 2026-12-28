@@ -209,7 +209,7 @@ function ReviewOne({ data, ad, left, why, onNext, onUndo, onSkip }: { data: Data
       <div className="app-cols">
         <div className="app-stay" style={{ flex: "3 1 440px" }}>
           <section className="cp-card cp-stack" aria-label="The ad" data-tour="ad" onMouseUp={() => setTimeout(commentOnPicked)}>
-            <AdView words={version.words} files={files} marks={marks} onPicture={() => write({ kind: "image" })} wordsRef={(el) => void (words.current = el)} />
+            <AdView ad={ad} words={version.words} files={files} marks={marks} onPicture={() => write({ kind: "image" })} wordsRef={(el) => void (words.current = el)} />
             <p className="cp-small cp-muted">{pictured(files) ? (version.words ? "Select any words, or the image, to comment." : "Select the image to comment.") : "Select any words to comment."}</p>
             {files.map((f) => (
               <FoundWords key={f.id} file={f} />

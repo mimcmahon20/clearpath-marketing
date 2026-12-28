@@ -1,6 +1,7 @@
 import { savedCheck, saveCheck } from "../data/db";
 import { picturesOf, readPictures, shrink } from "../files";
 import { runRules } from "../rules";
+import { foldTwins } from "./twins";
 import type { AdFile, BasicReason, CheckRun, Finding, Product } from "../types";
 import { CHECK_TIMEOUT_MS, MAX_IMAGES, type CheckRequest, type CheckResponse } from "./shared";
 
@@ -60,7 +61,12 @@ export async function checkAd(product: Product, words: string, files: AdFile[]):
   // File ids differ between ads, so saved results name files by their place in the list.
   const toPlace = (id: string) => (id === "words" ? id : `file${files.findIndex((f) => f.id === id)}`);
   const fromPlace = (place: string) => (place === "words" ? place : files[Number(place.slice(4))].id);
-  const rename = (f: Finding, to: (id: string) => string): Finding => ({ ...f, source: to(f.source), id: f.id.replace(f.source, to(f.source)) });
+  const rename = (f: Finding, to: (id: string) => string): Finding => ({
+    ...f,
+    source: to(f.source),
+    id: files.reduce((id, x, i) => id.replace(to === toPlace ? x.id : `file${i}`, to === toPlace ? `file${i}` : x.id), f.id),
+    ...(f.also && { also: f.also.map((t) => rename(t, to)) }),
+  });
 
   const saved = await savedCheck(key).catch(() => undefined);
   if (saved)
@@ -74,13 +80,14 @@ export async function checkAd(product: Product, words: string, files: AdFile[]):
   const answer = await askServer(product, words, files).catch((): CheckResponse => ({ mode: "basic", reason: "error" }));
   const at = Date.now();
   if (answer.mode === "full") {
+    const findings = foldTwins(answer.findings, words);
     await saveCheck({
       key,
       at,
-      findings: answer.findings.map((f) => rename(f, toPlace)),
+      findings: findings.map((f) => rename(f, toPlace)),
       texts: Object.fromEntries(Object.entries(answer.texts).map(([k, v]) => [toPlace(k), v])),
     }).catch(() => {});
-    return { run: { key, at, mode: "full" }, findings: answer.findings, texts: answer.texts, readBy: "claude" };
+    return { run: { key, at, mode: "full" }, findings, texts: answer.texts, readBy: "claude" };
   }
 
   return { ...(await checkByRules(product, words, files, answer.reason ?? "error")), run: { key, at, mode: "basic", reason: answer.reason ?? "error" } };
@@ -91,5 +98,5 @@ export async function checkByRules(product: Product, words: string, files: AdFil
   const texts: Record<string, string> = {};
   for (const f of files) texts[f.id] = f.readBy ? f.text : await readPictures(await picturesOf(f)).catch(() => "");
   const sources = [{ id: "words", text: words }, ...files.map((f) => ({ id: f.id, text: texts[f.id] }))];
-  return { run: { key: crypto.randomUUID(), at: Date.now(), mode: "basic", reason }, findings: runRules(product, sources), texts, readBy: "browser" };
+  return { run: { key: crypto.randomUUID(), at: Date.now(), mode: "basic", reason }, findings: foldTwins(runRules(product, sources), words), texts, readBy: "browser" };
 }

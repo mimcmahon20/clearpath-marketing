@@ -40,7 +40,7 @@ for (const [name, html] of Object.entries(ADS)) {
   await page.setContent(`<style>${faces}${STYLES}</style>${body}`);
   await page.evaluate(() => document.fonts.ready);
   const ad = page.locator("body > div");
-  const spills = await ad.evaluate((el) => [...el.querySelectorAll(".copy, .offer-main, .offer-side, .quick, .button")].filter((e) => e.scrollHeight > e.clientHeight + 6 || e.scrollWidth > e.clientWidth + 1).map((e) => e.className || e.tagName));
+  const spills = await ad.evaluate((el) => [...el.querySelectorAll(".copy, .quick, .button")].filter((e) => e.scrollHeight > e.clientHeight + 6 || e.scrollWidth > e.clientWidth + 1).map((e) => e.className || e.tagName));
   if (spills.length) console.warn(`${name}: the words don't fit in ${spills.join(", ")}`);
   const words = await ad.evaluate((el) => {
     const seal = el.querySelector("textPath")?.textContent;

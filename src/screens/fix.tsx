@@ -3,7 +3,7 @@
 import { Send } from "lucide-react";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
-import { AdView, FilePicture, whatFile } from "@/components/ad-view";
+import { AdView, FilePicture, PartLabel, PartNote, partsOf, whatFile } from "@/components/ad-view";
 import { COMPLIANCE_EMAIL, useApp } from "@/components/app-state";
 import { FileDrop } from "@/components/file-drop";
 import { HistoryButton } from "@/components/history";
@@ -70,6 +70,7 @@ export function FixScreen() {
   };
 
   const n = version.number;
+  const parts = partsOf(ad, version.words, files);
   const count = !comments.length ? "Ready to send" : left ? `${fixed} of ${comments.length} fixed. Fix ${fixed ? (left === 1 ? "the other one" : `the other ${left}`) : comments.length === 1 ? "it" : comments.length === 2 ? "both" : "them all"} to send.` : comments.length === 1 ? "Comment fixed" : comments.length === 2 ? "Both comments fixed" : `All ${comments.length} comments fixed`;
 
   return (
@@ -116,9 +117,10 @@ export function FixScreen() {
           <section className="cp-card cp-stack">
             <h2 className="heading">Your ad (version {n})</h2>
             {sent ? (
-              <AdView words={version.words} files={files} />
+              <AdView ad={ad} words={version.words} files={files} />
             ) : (
               <>
+                {parts && <PartLabel>{parts.file}</PartLabel>}
                 {files.map((f, i) => {
                   const old = before[i];
                   const changed = old && !sameFile(old, f);
@@ -156,9 +158,10 @@ export function FixScreen() {
                   );
                 })}
                 {!files.length && (swapping === "new" ? <FileDrop onAdd={([file]) => (swapFile(id, null, file), setSwapping(null))} /> : null)}
-                <Field label="Words" error={tooLong ? `The most we can check at once is ${MAX_WORDS.toLocaleString("en-US")} characters.` : undefined}>
+                <Field label="Words" hint={parts?.words} error={tooLong ? `The most we can check at once is ${MAX_WORDS.toLocaleString("en-US")} characters.` : undefined}>
                   {(p) => <textarea {...p} className="cp-input app-words" rows={5} disabled={busy} value={version.words} onChange={(e) => setWords(id, e.target.value)} />}
                 </Field>
+                {parts?.note && <PartNote>{parts.note}</PartNote>}
                 {!files.length && swapping === null && (
                   <div>
                     <button type="button" className="cp-btn" onClick={() => setSwapping("new")}>

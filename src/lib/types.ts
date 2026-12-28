@@ -79,6 +79,10 @@ export interface Finding {
   why: string;
   fix: SuggestedFix | null;
   by: "rules" | "claude";
+  /** The same problem in a file that shows the same words. It becomes a finding of its own once the words are fixed. */
+  also?: Finding[];
+  /** The finding in the words that this one was part of. */
+  twinOf?: string;
   answer: Answer | null;
 }
 

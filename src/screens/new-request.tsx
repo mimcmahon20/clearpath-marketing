@@ -203,7 +203,7 @@ function RequestForm({ data, id, sample }: { data: Data; id?: string; sample: Sa
               Add the words, a file or both.
               <Need when={!form.words.trim() && !form.files.length} />
             </p>
-            <Field label="Paste the words" error={err.words}>
+            <Field label="Paste the words" hint="If the image shows the whole ad, paste the same words. If the ad has text beside the image, such as a caption, paste that. We read the image too." error={err.words}>
               {(p) => <textarea {...p} className="cp-input" rows={5} value={form.words} onChange={(e) => set({ words: e.target.value })} />}
             </Field>
             {form.files.map((f) => {

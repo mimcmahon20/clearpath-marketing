@@ -21,6 +21,10 @@ export const PUBLISHERS: [PublisherKind, string][] = [
   ["other", "Other"],
 ];
 
+/** What an ad's words are when its image doesn't show them. */
+export const wordsLabel = (placement: Placement | null) =>
+  placement === "social" ? "The post’s own text" : placement === "email" ? "The email’s own text" : "The text next to the image";
+
 const find = <T extends string>(list: [T, string][], key: T | null) =>
   list.find(([k]) => k === key)?.[1] ?? "";
 

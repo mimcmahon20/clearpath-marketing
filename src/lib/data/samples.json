@@ -1,62 +1,41 @@
 {
   "listing-guaranteed": {
-    "size": 74861,
+    "size": 119532,
     "words": [
-      "bestloanlist.example/personal-loans",
-      "BestLoanList",
-      "Personal loans",
-      "Credit cards",
-      "Home loans",
       "ClearPath",
-      "Personal loans",
-      "$1,000 to $25,000",
-      "For debt, moving and home projects",
+      "Personal loans up to $25,000",
       "Guaranteed approval!",
-      "See details",
-      "Ad. BestLoanList is paid by lenders on this page."
+      "Check your rate",
+      "Loans are subject to credit approval. Terms apply."
     ]
   },
   "listing-old-logo": {
-    "size": 76002,
+    "size": 118205,
     "words": [
-      "bestloanlist.example/personal-loans",
-      "BestLoanList",
-      "Personal loans",
-      "Credit cards",
-      "Home loans",
       "ClearPath",
       "Financial Group",
-      "Personal loans",
-      "$1,000 to $25,000",
-      "For debt, moving and home projects",
+      "Personal loans up to $25,000",
+      "For debt, moving and home projects.",
       "Check your rate",
-      "See details",
-      "Ad. BestLoanList is paid by lenders on this page."
+      "Loans are subject to credit approval. Terms apply."
     ]
   },
   "listing-new-logo": {
-    "size": 73627,
+    "size": 116726,
     "words": [
-      "bestloanlist.example/personal-loans",
-      "BestLoanList",
-      "Personal loans",
-      "Credit cards",
-      "Home loans",
       "ClearPath",
-      "Personal loans",
-      "$1,000 to $25,000",
-      "For debt, moving and home projects",
+      "Personal loans up to $25,000",
+      "For debt, moving and home projects.",
       "Check your rate",
-      "See details",
-      "Ad. BestLoanList is paid by lenders on this page."
+      "Loans are subject to credit approval. Terms apply."
     ]
   },
   "clean": {
-    "size": 134247,
+    "size": 139892,
     "words": [
       "ClearPath",
       "Plans for the yard?",
-      "See your personal loan options.",
+      "See if you prequalify for a personal loan. Checking won’t affect your credit score.",
       "Check your rate",
       "Loans are subject to credit approval. Terms apply."
     ]
@@ -74,7 +53,7 @@
     ]
   },
   "home-partner": {
-    "size": 131897,
+    "size": 152697,
     "words": [
       "homerateguide.example/lenders/clearpath",
       "HomeRateGuide",
@@ -82,20 +61,32 @@
       "Refinancing",
       "Tools",
       "Lender of the month",
-      "ClearPath home loans",
-      "See what you could borrow before you start looking.",
+      "You’ve been pre-approved for a ClearPath home loan!",
+      "Tell us where you’d like to live and see what you could borrow today.",
       "Get started",
       "Ad from ClearPath. Equal Housing Lender."
     ]
   },
-  "january-rate": {
-    "size": 105356,
+  "january-rate-v1": {
+    "size": 122805,
     "words": [
       "New year, new rates",
       "ClearPath <hello@clearpath.example>",
       "ClearPath",
       "New year, new rates",
-      "Start January with a plan.",
+      "Personal loans at 11.99% APR. Tell us what you need and check your rate in about two minutes. It won’t affect your credit score.",
+      "Check your rate",
+      "Loans are subject to credit approval. Terms apply."
+    ]
+  },
+  "january-rate": {
+    "size": 127734,
+    "words": [
+      "New year, new rates",
+      "ClearPath <hello@clearpath.example>",
+      "ClearPath",
+      "New year, new rates",
+      "Personal loans at 11.99% APR for 36 months. Tell us what you need and check your rate in about two minutes. It won’t affect your credit score.",
       "Check your rate",
       "Loans are subject to credit approval. Terms apply."
     ]
@@ -109,42 +100,42 @@
     ]
   },
   "card-welcome": {
-    "size": 53077,
+    "size": 67368,
     "words": [
       "Your card is on its way",
       "ClearPath <hello@clearpath.example>",
       "ClearPath",
       "Welcome to ClearPath",
-      "Your new card is in the mail.",
+      "Your new card is in the mail and should reach you in 7 to 10 days. When it does, turn it on in the app and add it to your phone.",
       "Get the app",
       "ClearPath"
     ]
   },
   "consolidate": {
-    "size": 72059,
+    "size": 84933,
     "words": [
       "Five bills? Make it one",
       "ClearPath <hello@clearpath.example>",
       "ClearPath",
       "One payment, not five",
-      "Bring your debts together.",
-      "See if you prequalify",
+      "A ClearPath personal loan could bring your debts together. Rates have never been lower. See if you prequalify today.",
+      "Check your rate",
       "Loans are subject to credit approval. Terms apply."
     ]
   },
   "prequal-landing": {
-    "size": 123055,
+    "size": 137224,
     "words": [
       "clearpath.example/home-loans",
       "ClearPath",
-      "Find out what you could afford",
-      "It takes a few minutes.",
+      "Want a home of your own?",
+      "Tell us about your income and savings, and find out what you could afford. It takes a few minutes and won’t affect your credit score.",
       "See if you prequalify",
       "ClearPath Financial. Equal Housing Lender."
     ]
   },
   "card-compare": {
-    "size": 60589,
+    "size": 57434,
     "words": [
       "ClearPath",
       "Which card fits you?",
@@ -156,41 +147,53 @@
       "ClearPath"
     ]
   },
-  "prequal-email": {
-    "size": 101018,
+  "prequal-email-v1": {
+    "size": 120573,
     "words": [
       "Thinking about a home?",
       "ClearPath <hello@clearpath.example>",
       "ClearPath",
-      "Start with a quick check",
-      "It won’t affect your credit score.",
-      "See if you prequalify",
+      "See if you prequalify for a home loan",
+      "Answer a few questions about your income and the home you want. It only takes a minute, and there’s nothing to lose.",
+      "Get started",
+      "ClearPath Financial. Equal Housing Lender."
+    ]
+  },
+  "prequal-email": {
+    "size": 119301,
+    "words": [
+      "Thinking about a home?",
+      "ClearPath <hello@clearpath.example>",
+      "ClearPath",
+      "See if you prequalify for a home loan",
+      "Answer a few questions about your income and the home you want. Checking won’t affect your credit score.",
+      "Get started",
       "ClearPath Financial. Equal Housing Lender."
     ]
   },
   "refinance": {
-    "size": 104852,
+    "size": 112535,
     "words": [
       "clearpath.example/refinance",
       "ClearPath",
       "Is it time to refinance?",
-      "Compare your loan with today’s options.",
+      "Put your current loan next to today’s options, including the closing costs, before you decide.",
       "See your options",
       "ClearPath Financial. Equal Housing Lender."
     ]
   },
   "cash-back": {
-    "size": 57331,
+    "size": 75773,
     "words": [
       "ClearPath",
-      "1.5% cash back",
-      "On everything you buy.",
+      "Earn 1.5% cash back on everything you buy",
+      "Coffee, gas, the phone bill. No yearly fee.",
       "See the card",
       "Cards are subject to credit approval. Terms apply."
     ]
   },
-  "first-home": {
-    "size": 128221,
+  "first-home-v1": {
+    "size": 145861,
     "words": [
       "homerateguide.example/first-home",
       "HomeRateGuide",
@@ -198,83 +201,110 @@
       "Refinancing",
       "Tools",
       "Buyer’s guide",
-      "Buying your first home",
-      "Start with what you can afford each month.",
+      "Buying your first home?",
+      "Start with what you can afford each month. Our guide covers saving up, making an offer and closing day, so you can skip the bank.",
       "Read the guide",
       "Ad from ClearPath. Equal Housing Lender."
     ]
   },
-  "holiday-loan": {
-    "size": 69679,
+  "first-home": {
+    "size": 139186,
+    "words": [
+      "homerateguide.example/first-home",
+      "HomeRateGuide",
+      "Buying",
+      "Refinancing",
+      "Tools",
+      "Buyer’s guide",
+      "Buying your first home?",
+      "Start with what you can afford each month. Our guide covers saving up, making an offer and closing day.",
+      "Read the guide",
+      "Ad from ClearPath. Equal Housing Lender."
+    ]
+  },
+  "holiday-loan-v1": {
+    "size": 75707,
+    "words": [
+      "ClearPath",
+      "Don’t miss the holidays",
+      "Travel, gifts and hosting add up, so borrow today and worry later.",
+      "Check your rate",
+      "Loans are subject to credit approval. Terms apply."
+    ]
+  },
+  "holiday-loan-v2": {
+    "size": 78277,
     "words": [
       "ClearPath",
       "Plan ahead for the holidays",
+      "Travel, gifts and hosting add up. Get your personal loan in minutes.",
+      "Check your rate",
+      "Loans are subject to credit approval. Terms apply."
+    ]
+  },
+  "holiday-loan": {
+    "size": 79547,
+    "words": [
+      "ClearPath",
+      "Plan ahead for the holidays",
+      "Travel, gifts and hosting add up. Check your personal loan rate in minutes.",
       "Check your rate",
       "Loans are subject to credit approval. Terms apply."
     ]
   },
   "fall-rates": {
-    "size": 76066,
+    "size": 100038,
     "words": [
-      "bestloanlist.example/personal-loans",
-      "BestLoanList",
-      "Personal loans",
-      "Credit cards",
-      "Home loans",
       "ClearPath",
-      "Personal loans",
-      "$1,000 to $25,000",
-      "For debt, moving and home projects",
-      "12.49% APR",
-      "for 36 months",
-      "See details",
-      "Ad. BestLoanList is paid by lenders on this page."
+      "Fall rates are here",
+      "For debt, moving and home projects.",
+      "Check your rate",
+      "Loans are subject to credit approval. Terms apply."
     ]
   },
   "moving-costs": {
-    "size": 73445,
+    "size": 79485,
     "words": [
       "clearpath.example/moving",
       "ClearPath",
       "Moving soon?",
-      "Truck, deposit, new keys. See what a loan could cover.",
+      "The truck, the deposit and the new couch all come due at once. See what a personal loan could cover.",
       "Check your rate",
       "Loans are subject to credit approval. Terms apply."
     ]
   },
   "student-card": {
-    "size": 65831,
+    "size": 92057,
     "words": [
       "ClearPath",
-      "Your first card",
-      "No yearly fee.",
+      "Your first credit card, with no yearly fee",
+      "Set a spending alert, pay on time and start building your credit history.",
       "See if it fits you",
       "Cards are subject to credit approval. Terms apply.",
       "ClearPath"
     ]
   },
   "travel-card": {
-    "size": 97285,
+    "size": 105354,
     "words": [
       "ClearPath",
       "Earn points on every trip",
-      "Flights, hotels and trains.",
+      "Get 2 points for every $1 you spend on flights, hotels and trains, and 1 point on everything else.",
       "See the travel card",
       "Cards are subject to credit approval. Terms apply."
     ]
   },
   "kitchen": {
-    "size": 94038,
+    "size": 88571,
     "words": [
       "ClearPath",
-      "New kitchen on your list?",
-      "See what a personal loan could cover.",
+      "The kitchen you keep planning",
       "Check your rate",
       "Loans are subject to credit approval. Terms apply."
     ]
   },
   "home-value": {
-    "size": 137212,
+    "size": 146923,
     "words": [
       "homerateguide.example/tools/home-value",
       "HomeRateGuide",
@@ -282,20 +312,34 @@
       "Refinancing",
       "Tools",
       "Free tool",
-      "What’s your home worth?",
-      "Type in your address to get an estimate.",
+      "What is your home worth?",
+      "Type in your address for an estimate based on recent sales nearby. An estimate is not an appraisal.",
       "Get an estimate",
       "Ad from ClearPath. Equal Housing Lender."
     ]
   },
-  "balance-transfer": {
-    "size": 63159,
+  "balance-transfer-v1": {
+    "size": 70439,
     "words": [
       "Bring your balance over",
       "ClearPath <hello@clearpath.example>",
       "ClearPath",
-      "Move your balance",
-      "And give yourself room to catch up.",
+      "Carrying a balance on another card?",
+      "Move it and get 0% intro APR for 15 months.",
+      "See how it works",
+      "Cards are subject to credit approval. Terms apply.",
+      "ClearPath",
+      "ClearPath"
+    ]
+  },
+  "balance-transfer": {
+    "size": 79342,
+    "words": [
+      "Bring your balance over",
+      "ClearPath <hello@clearpath.example>",
+      "ClearPath",
+      "Carrying a balance on another card?",
+      "Move it and get 0% intro APR for 15 months, then 19.99% APR. A 3% transfer fee applies.",
       "See how it works",
       "Cards are subject to credit approval. Terms apply.",
       "ClearPath",
@@ -303,32 +347,32 @@
     ]
   },
   "wedding": {
-    "size": 93010,
+    "size": 86913,
     "words": [
       "The Budget Bride",
       "The big day, on a budget",
-      "Seven ways to pay for a wedding.",
-      "Read more",
+      "Read the post",
       "Ad from ClearPath. Loans are subject to credit approval. Terms apply."
     ]
   },
   "easy-cash": {
-    "size": 78030,
+    "size": 88989,
     "words": [
       "CASH",
       "TODAY",
       "QuickCash Finder",
       "GUARANTEED APPROVAL",
       "Even with bad credit!",
+      "Get your cash today, no questions asked.",
       "GET MY CASH"
     ]
   },
   "rate-check": {
-    "size": 59795,
+    "size": 79805,
     "words": [
       "ClearPath",
-      "Check your rate",
-      "It won’t affect your credit score.",
+      "Check your rate in about two minutes",
+      "Pick an amount, tell us what it’s for, and see your options. It won’t affect your credit score.",
       "Check my rate",
       "Loans are subject to credit approval. Terms apply.",
       "Your loan",
@@ -340,13 +384,13 @@
     ]
   },
   "autopay": {
-    "size": 59641,
+    "size": 74572,
     "words": [
       "One less thing to remember",
       "ClearPath <hello@clearpath.example>",
       "ClearPath",
-      "Let autopay handle it",
-      "Pick a day and we’ll do the rest.",
+      "Forgot a due date? It happens.",
+      "Set up autopay, pick the day that suits you, and we’ll take care of the rest. You can turn it off at any time.",
       "Set up autopay",
       "Autopay",
       "On",
@@ -357,12 +401,12 @@
     ]
   },
   "va-loans-seal": {
-    "size": 71034,
+    "size": 81261,
     "words": [
       "clearpath.example/veterans",
       "ClearPath",
       "Home loans for veterans",
-      "You served. See your options.",
+      "You served. Now see your options. We’ll walk you through the papers you need and what each one is for.",
       "Get started",
       "ClearPath Financial. Equal Housing Lender.",
       "OFFICE OF VETERAN HOME LOANS",
@@ -370,52 +414,52 @@
     ]
   },
   "va-loans": {
-    "size": 108191,
+    "size": 118761,
     "words": [
       "clearpath.example/veterans",
       "ClearPath",
       "Home loans for veterans",
-      "You served. See your options.",
+      "You served. Now see your options. We’ll walk you through the papers you need and what each one is for.",
       "Get started",
       "ClearPath Financial. Equal Housing Lender."
     ]
   },
   "car-repair": {
-    "size": 76548,
+    "size": 72674,
     "words": [
       "ClearPath",
       "Car trouble?",
-      "See what a small loan could cover.",
+      "Get back on the road.",
       "Check your rate",
       "Loans are subject to credit approval. Terms apply."
     ]
   },
   "new-card-offer": {
-    "size": 64625,
+    "size": 72586,
     "words": [
       "A thank-you for new card holders",
       "ClearPath <hello@clearpath.example>",
       "ClearPath",
       "Get $150 back",
-      "When you spend $500 in your first 90 days.",
+      "When you spend $500 in your first 90 days. We’ll add it to your account within two statements.",
       "See the details",
       "Cards are subject to credit approval. Terms apply.",
       "ClearPath"
     ]
   },
   "budget-tips": {
-    "size": 68693,
+    "size": 90999,
     "words": [
-      "Five habits that make a budget stick",
+      "Your budget newsletter",
       "ClearPath <hello@clearpath.example>",
       "ClearPath",
-      "Five small habits",
-      "That make a budget stick.",
+      "Five small habits that make a budget stick",
+      "This month: name every account after what it’s for, and check in for ten minutes on Sundays.",
       "Read the tips"
     ]
   },
   "closing-costs": {
-    "size": 105304,
+    "size": 127339,
     "words": [
       "homerateguide.example/closing-costs",
       "HomeRateGuide",
@@ -423,85 +467,84 @@
       "Refinancing",
       "Tools",
       "Explained",
-      "Who pays closing costs?",
-      "What they are, and what to ask for.",
+      "What are closing costs, and who pays them?",
+      "A plain guide to the fees on your closing papers, and which ones you can ask the seller to cover.",
       "Read the guide",
       "Ad from ClearPath. Equal Housing Lender."
     ]
   },
   "dental": {
-    "size": 52377,
+    "size": 58735,
     "words": [
       "clearpath.example/dental",
       "ClearPath",
       "Need dental work?",
-      "See if a personal loan fits your plans.",
+      "Ask your dentist about a payment plan first. Then see if a personal loan fits your plans.",
       "Check your rate",
       "Loans are subject to credit approval. Terms apply."
     ]
   },
   "groceries-card": {
-    "size": 124955,
+    "size": 127753,
     "words": [
       "ClearPath",
-      "3% back on groceries",
-      "On up to $6,000 a year.",
+      "Earn 3% back on groceries",
+      "On up to $6,000 a year, and 1% after that.",
       "See the card",
       "Cards are subject to credit approval. Terms apply."
     ]
   },
   "downsizing": {
-    "size": 96404,
+    "size": 100258,
     "words": [
       "clearpath.example/downsizing",
       "ClearPath",
-      "Less house, more life",
-      "What a smaller home could mean for you.",
+      "Kids moved out?",
+      "A smaller home can mean lower bills and less to clean. See what it could mean for you.",
       "Read the guide",
       "ClearPath Financial. Equal Housing Lender."
     ]
   },
   "back-to-school": {
-    "size": 73543,
+    "size": 88236,
     "words": [
-      "New school year, new costs",
+      "Ready for September?",
       "ClearPath <hello@clearpath.example>",
       "ClearPath",
-      "Back to school",
-      "See what a loan could cover.",
+      "New school year, new costs",
+      "Laptops, uniforms and a bigger backpack add up. See what a personal loan could cover.",
       "Check your rate",
       "Loans are subject to credit approval. Terms apply."
     ]
   },
   "contactless": {
-    "size": 79738,
+    "size": 70388,
     "words": [
       "ClearPath",
       "Tap, pay and go",
-      "Every ClearPath card is contactless.",
       "See our cards",
       "Cards are subject to credit approval. Terms apply."
     ]
   },
   "rate-watch": {
-    "size": 132858,
+    "size": 135793,
     "words": [
-      "Rate watch: what moved this month",
+      "Rate watch",
       "ClearPath <hello@clearpath.example>",
       "ClearPath",
       "Rates moved this month",
-      "Here’s what it means for buyers.",
+      "Here’s what that means for buyers, and three questions to ask before you lock yours in.",
       "Read more",
       "ClearPath Financial. Equal Housing Lender."
     ]
   },
   "solar": {
-    "size": 104754,
+    "size": 111174,
     "words": [
       "clearpath.example/solar",
       "ClearPath",
       "Thinking about solar?",
-      "See your options for paying for it.",
+      "Get two or three quotes, ask about tax credits, then see your options for paying for it.",
       "Check your rate",
       "Loans are subject to credit approval. Terms apply."
     ]
