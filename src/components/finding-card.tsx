@@ -3,9 +3,10 @@
 import { Check, ChevronDown, Flag } from "lucide-react";
 import { useState } from "react";
 import { answerFinding, reopenFinding, swapFile, takeFix } from "@/lib/data/actions";
-import { cleanValue, FIELD_LABELS, fillFix, stillThere } from "@/lib/rules";
+import { fillFix, stillThere } from "@/lib/rules";
 import type { AdFile, Finding, FixValues, Product } from "@/lib/types";
 import { FileDrop } from "./file-drop";
+import { NumberField } from "./number-field";
 import { BeforeAfter, ErrorText, Field } from "./parts";
 
 interface Props {
@@ -48,7 +49,7 @@ function Open({ adId, finding, n, product, text, others, file, busy, tourReason 
   const take = () => {
     if (after === null) {
       const missing = fix!.fields.filter((f) => !values[f]?.trim()).length;
-      return setError(missing ? "Add the numbers above first." : "One of these numbers doesn’t look right. Use plain numbers, like 36 or 11.99.");
+      return setError(missing ? "Add the numbers above first." : "Fix the number marked above first.");
     }
     if (!takeFix(adId, finding.id, after)) setError("You’ve changed these words, so we can’t swap them for you. Choose “I fixed it myself”.");
   };
@@ -87,9 +88,7 @@ function Open({ adId, finding, n, product, text, others, file, busy, tourReason 
           <div>
             <div className="app-numbers">
               {fix.fields.map((f) => (
-                <Field key={f} label={FIELD_LABELS[f]} error={values[f]?.trim() && cleanValue(f, values[f]) === null ? "Use a plain number." : undefined}>
-                  {(p) => <input {...p} className="cp-input" type="text" inputMode="decimal" autoComplete="off" value={values[f] ?? ""} onChange={(e) => (setValues({ ...values, [f]: e.target.value }), setError(""))} />}
-                </Field>
+                <NumberField key={f} field={f} value={values[f] ?? ""} onChange={(v) => (setValues((now) => ({ ...now, [f]: v })), setError(""))} />
               ))}
             </div>
             <p className="cp-small cp-muted app-under">Take {fix.fields.length === 1 ? "this" : "these"} from the official terms.</p>

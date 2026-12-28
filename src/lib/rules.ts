@@ -386,14 +386,30 @@ export const FIELD_LABELS: Record<FixField, string> = {
   years: "Number of years",
 };
 
+export const isWhole = (field: FixField) => field === "months" || field === "years";
+
+/** What a number box holds after someone types or pastes, or null when it isn't a number. */
+export function typedNumber(field: FixField, raw: string): string | null {
+  const text = raw.replace(/[%\s]/g, "");
+  return (isWhole(field) ? /^\d*$/ : /^\d*\.?\d*$/).test(text) ? text : null;
+}
+
+/** What is wrong with a finished number, in words. Nothing for an empty box. */
+export function numberProblem(field: FixField, value: string): string | undefined {
+  if (!value.trim() || cleanValue(field, value) !== null) return undefined;
+  const [min, max] = LIMITS[field];
+  if (isWhole(field)) return `Use ${min} to ${max} ${field}.`;
+  return field === "apr" ? `Use a rate from ${min} to ${max}.` : `Use a rate above ${min}, up to ${max}.`;
+}
+
 export function cleanValue(field: FixField, value: string | undefined): string | null {
   const text = (value ?? "").replace(/[%\s]/g, "");
   if (!/^\d+(\.\d+)?$/.test(text)) return null;
   const n = Number(text);
   const [min, max] = LIMITS[field];
   if (n < min || n > max || (n === 0 && field !== "apr")) return null;
-  if ((field === "months" || field === "years") && !Number.isInteger(n)) return null;
-  return text;
+  if (isWhole(field) && !Number.isInteger(n)) return null;
+  return text.replace(/^0+(?=\d)/, "");
 }
 
 /** The suggested words with the marketer's own numbers in them, or null while one is missing. */
