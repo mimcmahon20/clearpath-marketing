@@ -325,13 +325,22 @@
 .cp .app-cal-day.is-blank {
   visibility: hidden;
 }
-.app-table {
-  min-width: 760px;
+.app-table .app-with-icon {
+  white-space: nowrap;
+}
+/* Tablets: the whole row fits, so its button is never cut off. */
+@media (max-width: 899px) {
+  .app-table :is(th, td) {
+    padding-inline: var(--space-2);
+  }
+  .app-table :is(th, td):first-child {
+    padding-left: var(--space-4);
+  }
+  .app-table td:last-child {
+    padding-right: var(--space-4);
+  }
 }
 @media (max-width: 560px) {
-  .app-table {
-    min-width: 0;
-  }
   .app > main {
     padding: var(--space-4);
   }
@@ -645,5 +654,71 @@ button.app-picture {
 @media (min-width: 561px) {
   .cp-bars li {
     grid-template-columns: 220px minmax(0, 1fr);
+  }
+}
+
+@media (min-width: 561px) and (max-width: 899px) {
+  .cp-stats {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+/* Icons that say at a glance what the words beside them say */
+.app-with-icon > .cp-i {
+  display: inline-block;
+  width: 18px;
+  height: 18px;
+  margin-right: 6px;
+  vertical-align: -3px;
+}
+small .app-with-icon > .cp-i,
+.app-facts .app-with-icon > .cp-i {
+  width: 16px;
+  height: 16px;
+}
+/* A sentence that wraps keeps its later lines clear of the icon. */
+p.app-with-icon {
+  display: flex;
+}
+p.app-with-icon > .cp-i {
+  margin-top: 3px;
+}
+@media (max-width: 899px) {
+  .app-bar .app-decide > .cp-i {
+    display: none;
+  }
+}
+.app-table td .cp-i {
+  color: var(--ink-muted);
+}
+.app-table .cp-i.is-changes,
+.app-table small.is-changes .cp-i {
+  color: var(--changes);
+}
+.app-table .cp-i.is-rejected,
+.app-table small.is-rejected .cp-i {
+  color: var(--rejected);
+}
+.app-table .cp-i.is-approved,
+.app-table small.is-approved .cp-i {
+  color: var(--approved);
+}
+.app-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-4);
+}
+.cp-tabs button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.cp-tabs .cp-i {
+  width: 18px;
+  height: 18px;
+}
+@media (max-width: 560px) {
+  .app-table :is(th, td, td:last-child):is(th, td) {
+    padding-inline: 0;
   }
 }

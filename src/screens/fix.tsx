@@ -7,6 +7,7 @@ import { AdView, FilePicture, whatFile } from "@/components/ad-view";
 import { COMPLIANCE_EMAIL, useApp } from "@/components/app-state";
 import { FileDrop } from "@/components/file-drop";
 import { HistoryButton } from "@/components/history";
+import { AdMeta } from "@/components/icons";
 import { Field, MissingAd, StatusLine } from "@/components/parts";
 import { NextSteps, SentBar } from "@/components/sent";
 import { Shell } from "@/components/shell";
@@ -16,9 +17,7 @@ import { Where } from "@/components/verdicts";
 import { MAX_WORDS } from "@/lib/check/shared";
 import { markFixed, newId, readyToSend, replyTo, sendAd, setWords, startNextVersion, swapFile } from "@/lib/data/actions";
 import { store } from "@/lib/data/store";
-import { shortDay } from "@/lib/dates";
 import { commentsOn, filesOf, getVersion, sentVersion, workingVersion } from "@/lib/derive";
-import { productLabel } from "@/lib/labels";
 import { cleanValue, FIELD_LABELS, paymentTerms } from "@/lib/rules";
 import { squash } from "@/lib/text";
 import type { AdFile, Comment } from "@/lib/types";
@@ -28,7 +27,7 @@ const sameFile = (a: AdFile, b: AdFile) => a.name === b.name && a.size === b.siz
 export function FixScreen() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
-  const { data, now, say } = useApp();
+  const { data, say } = useApp();
   const { busy, run } = useCheck(id);
   const [swapping, setSwapping] = useState<string | null>(null);
 
@@ -96,9 +95,7 @@ export function FixScreen() {
       <div className="app-top">
         <div>
           <h1 className="title">{ad.name}</h1>
-          <p className="cp-muted">
-            {productLabel(ad)} · Version {ad.version} · Launches {shortDay(ad.launchDate, now)}
-          </p>
+          <AdMeta ad={ad} version />
           <p className="app-status">
             {sent ? (
               <span className="cp-status is-sent">

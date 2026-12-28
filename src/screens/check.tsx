@@ -8,6 +8,7 @@ import { AdView, FoundWords, type Mark } from "@/components/ad-view";
 import { COMPLIANCE_EMAIL, useApp } from "@/components/app-state";
 import { FindingCard } from "@/components/finding-card";
 import { HistoryButton } from "@/components/history";
+import { AdMeta } from "@/components/icons";
 import { ErrorText, MissingAd, Steps } from "@/components/parts";
 import { NextSteps, SentBar } from "@/components/sent";
 import { Shell } from "@/components/shell";
@@ -15,9 +16,7 @@ import { earnedTip, Key, Shortcuts } from "@/components/shortcuts";
 import { useCheck } from "@/components/use-check";
 import { MAX_WORDS } from "@/lib/check/shared";
 import { readyToSend, sendAd, setFileText, setWords } from "@/lib/data/actions";
-import { shortDay } from "@/lib/dates";
 import { filesOf, sentVersion, workingVersion } from "@/lib/derive";
-import { productLabel } from "@/lib/labels";
 import { passedChecks } from "@/lib/rules";
 import { locate } from "@/lib/text";
 import type { BasicReason, Finding } from "@/lib/types";
@@ -40,7 +39,7 @@ export function marksFor(findings: Finding[], texts: Record<string, string>, inc
 export function CheckScreen() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
-  const { data, say, now } = useApp();
+  const { data, say } = useApp();
   const { busy, run } = useCheck(id);
   const [draft, setDraft] = useState<string | null>(null);
 
@@ -134,11 +133,7 @@ export function CheckScreen() {
       <div className="app-top">
         <div>
           <h1 className="title">{again && sent ? ad.name : title}</h1>
-          <p className="cp-muted">
-            {again && !sent && `${ad.name} · `}
-            {!again && `${ad.name} · `}
-            {productLabel(ad)} · Launches {shortDay(ad.launchDate, now)}
-          </p>
+          <AdMeta ad={ad} name={!again || !sent} />
           {again && sent && (
             <p className="app-status">
               <span className="cp-status is-sent">

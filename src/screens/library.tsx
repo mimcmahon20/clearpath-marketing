@@ -5,6 +5,7 @@ import { useState } from "react";
 import { AdDialog } from "@/components/ad-dialog";
 import { AdTable, type TableRow } from "@/components/ad-table";
 import { useApp } from "@/components/app-state";
+import { TURN_ICON } from "@/components/icons";
 import { Empty } from "@/components/parts";
 import { Shell } from "@/components/shell";
 import { shortDay } from "@/lib/dates";
@@ -30,7 +31,7 @@ export function Library({ side }: { side: "marketer" | "reviewer" }) {
             ad,
             words: sentVersion(data, ad)?.words ?? "",
             versioned: true,
-            cells: [{ text: publisherLabel(ad) }, { text: shortDay(ad.approvedAt!, now) }, { text: shortDay(ad.runsUntil!, now), small: s.text, tone: s.tone }],
+            cells: [{ text: publisherLabel(ad) }, { text: shortDay(ad.approvedAt!, now) }, { text: shortDay(ad.runsUntil!, now), small: s.text, smallIcon: s.canRun ? (s.tone ? TURN_ICON.soon : TURN_ICON.approved) : TURN_ICON.rejected, tone: s.tone || "is-approved" }],
             action: side === "reviewer" ? { label: "Open", href: `/review/ads/${ad.id}/record` } : { label: "View", onClick: () => setOpen(ad.id) },
           };
         });

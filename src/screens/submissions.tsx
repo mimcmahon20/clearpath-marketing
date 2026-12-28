@@ -1,11 +1,13 @@
 "use client";
 
+import { Plus } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useRef, useState, type KeyboardEvent } from "react";
 import { AdDialog } from "@/components/ad-dialog";
 import { AdTable, type Cell, type TableRow } from "@/components/ad-table";
 import { useApp } from "@/components/app-state";
+import { TURN_ICON } from "@/components/icons";
 import { Empty } from "@/components/parts";
 import { Shell } from "@/components/shell";
 import { daysUntil, relativeDay, shortDay } from "@/lib/dates";
@@ -29,26 +31,26 @@ const SORTS = {
 function launchCell(ad: Ad, now: number): Cell {
   if (!ad.launchDate) return { text: "No date yet" };
   const n = daysUntil(ad.launchDate, now);
-  if (ad.status === "approved" && n <= 0) return { text: "Already running" };
-  if (n < 0) return { text: shortDay(ad.launchDate, now), small: "Date has passed", tone: "is-rejected" };
-  return { text: shortDay(ad.launchDate, now), ...(n <= 7 && { small: relativeDay(ad.launchDate, now), tone: ad.status === "approved" ? "" : "is-changes" }) };
+  if (ad.status === "approved" && n <= 0) return { text: shortDay(ad.launchDate, now) };
+  if (n < 0) return { text: shortDay(ad.launchDate, now), small: "Date has passed", smallIcon: TURN_ICON.soon, tone: "is-rejected" };
+  return { text: shortDay(ad.launchDate, now), ...(n <= 7 && { small: relativeDay(ad.launchDate, now), ...(ad.status !== "approved" && { smallIcon: TURN_ICON.soon }), tone: ad.status === "approved" ? "" : "is-changes" }) };
 }
 
 function happening(data: Data, ad: Ad, now: number): Cell {
   switch (ad.status) {
     case "draft":
-      return { text: "You haven’t sent it yet" };
+      return { text: "You haven’t sent it yet", icon: TURN_ICON.needs };
     case "changes": {
       const n = commentsOn(data, ad.id, ad.version).length;
-      return { text: `Reviewer asked for ${n} ${n === 1 ? "change" : "changes"}` };
+      return { text: `Reviewer asked for ${n} ${n === 1 ? "change" : "changes"}`, icon: TURN_ICON.changes, tone: "is-changes" };
     }
     case "waiting":
-      return { text: sentVersion(data, ad)?.openedAt ? "A reviewer is reading it" : "Waiting for a reviewer" };
+      return sentVersion(data, ad)?.openedAt ? { text: "A reviewer is reading it", icon: TURN_ICON.reading } : { text: "Waiting for a reviewer", icon: TURN_ICON.waiting };
     case "rejected":
-      return { text: "Reviewer said it can’t run", small: ad.rejectedReason };
+      return { text: "Reviewer said it can’t run", small: ad.rejectedReason, icon: TURN_ICON.rejected };
     case "approved": {
       const s = standing(ad, now);
-      return s.canRun ? { text: `Can run until ${shortDay(ad.runsUntil!, now)}`, small: s.tone ? s.text : undefined, tone: s.tone } : { text: `Expired ${shortDay(ad.runsUntil!, now)}`, small: "Take it down or renew it", tone: s.tone };
+      return s.canRun ? { text: `Can run until ${shortDay(ad.runsUntil!, now)}`, small: s.tone ? s.text : undefined, tone: s.tone, ...(s.tone ? { smallIcon: TURN_ICON.soon } : {}), icon: TURN_ICON.approved } : { text: `Expired ${shortDay(ad.runsUntil!, now)}`, small: "Take it down or renew it", tone: s.tone, icon: TURN_ICON.rejected };
     }
   }
 }
@@ -105,17 +107,22 @@ export function Submissions() {
       <div className="app-top">
         <h1 className="title">My submissions</h1>
         <Link className="cp-btn cp-btn-main" href="/marketer/new">
+          <Plus className="cp-i" aria-hidden />
           New request
         </Link>
       </div>
       {data && (
         <>
           <div className="cp-tabs" role="tablist" aria-label="Whose turn it is" ref={tabs} onKeyDown={key}>
-            {groups.map((g) => (
+            {groups.map((g) => {
+              const Icon = TURN_ICON[g.key];
+              return (
               <button key={g.key} type="button" role="tab" id={`tab-${g.key}`} aria-selected={g.key === tab} aria-controls="tab-panel" tabIndex={g.key === tab ? 0 : -1} onClick={() => pick(g.key)}>
+                <Icon className="cp-i" aria-hidden />
                 {g.label} ({g.ads.length})
               </button>
-            ))}
+              );
+            })}
           </div>
           <div className="app-panel" role="tabpanel" id="tab-panel" aria-labelledby={`tab-${tab}`}>
             <AdTable

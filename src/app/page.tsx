@@ -1,4 +1,4 @@
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, ClipboardCheck, Megaphone } from "lucide-react";
 import Link from "next/link";
 import { Shell } from "@/components/shell";
 
@@ -11,12 +11,12 @@ export default function Home() {
       </div>
       <div className="cp-roles">
         <Link className="cp-role" href="/marketer">
-          <b>I’m a marketer</b>
+          <b className="app-with-icon"><Megaphone className="cp-i" aria-hidden />I’m a marketer</b>
           <small>Send an ad for review and see where it is</small>
           <ArrowRight className="cp-i" aria-hidden />
         </Link>
         <Link className="cp-role" href="/review">
-          <b>I’m a reviewer</b>
+          <b className="app-with-icon"><ClipboardCheck className="cp-i" aria-hidden />I’m a reviewer</b>
           <small>Decide which ads can run</small>
           <ArrowRight className="cp-i" aria-hidden />
         </Link>
