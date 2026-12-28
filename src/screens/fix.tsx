@@ -6,6 +6,7 @@ import { useEffect, useMemo, useState } from "react";
 import { AdView, FilePicture, PartLabel, PartNote, partsOf, whatFile } from "@/components/ad-view";
 import { COMPLIANCE_EMAIL, useApp } from "@/components/app-state";
 import { FileDrop } from "@/components/file-drop";
+import { FixedImage } from "@/components/fixed-image";
 import { HistoryButton } from "@/components/history";
 import { AdMeta } from "@/components/icons";
 import { Field, MissingAd, StatusLine } from "@/components/parts";
@@ -69,6 +70,11 @@ export function FixScreen() {
     } else if (v) router.push(`/marketer/ads/${id}/check`);
   };
 
+  const replace = (oldId: string, file: AdFile) => {
+    swapFile(id, oldId, file);
+    setSwapping(null);
+  };
+
   const n = version.number;
   const parts = partsOf(ad, version.words, files);
   const count = !comments.length ? "Ready to send" : left ? `${fixed} of ${comments.length} fixed. Fix ${fixed ? (left === 1 ? "the other one" : `the other ${left}`) : comments.length === 1 ? "it" : comments.length === 2 ? "both" : "them all"} to send.` : comments.length === 1 ? "Comment fixed" : comments.length === 2 ? "Both comments fixed" : `All ${comments.length} comments fixed`;
@@ -129,13 +135,8 @@ export function FixScreen() {
                       <FilePicture file={f} />
                       {swapping === f.id ? (
                         <>
-                          <FileDrop
-                            text="Drop the new file here, or"
-                            onAdd={([file]) => {
-                              swapFile(id, f.id, file);
-                              setSwapping(null);
-                            }}
-                          />
+                          <FileDrop text="Drop the new file here, or" onAdd={([file]) => replace(f.id, file)} />
+                          <FixedImage file={f} onUse={(file) => replace(f.id, file)} />
                           <div>
                             <button type="button" className="cp-btn cp-btn-quiet" onClick={() => setSwapping(null)}>
                               Cancel

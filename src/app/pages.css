@@ -73,6 +73,25 @@
 .cp .cp-demo a:hover {
   background: var(--action);
 }
+.cp-demo.app-fixed-image {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  width: auto;
+  padding: var(--space-3);
+  box-shadow: none;
+}
+.app-fixed-image img {
+  flex: none;
+  width: min(150px, 40%);
+  border-radius: var(--radius-sm);
+}
+.app-fixed-image > div {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-2);
+  padding: 0;
+}
 .app-bar {
   position: sticky;
   bottom: 0;

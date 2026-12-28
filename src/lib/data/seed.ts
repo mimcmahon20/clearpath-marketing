@@ -25,6 +25,22 @@ export function sampleFile(id: string, sample: Sample, name = `${sample}.jpg`): 
   };
 }
 
+/** Pictures that need replacing, and the corrected one for each. */
+const FIXED: Partial<Record<Sample, Sample>> = {
+  "listing-old-logo": "listing-new-logo",
+  "listing-guaranteed": "listing-new-logo",
+  "home-partner": "home-partner-fixed",
+  consolidate: "consolidate-fixed",
+  "easy-cash": "easy-cash-fixed",
+  trick: "trick-fixed",
+};
+
+/** The corrected picture for a sample ad's file. Null for anything else, such as someone's own upload. */
+export function fixedImage(file: AdFile): { src: string; words: string; make: (id: string) => AdFile } | null {
+  const fixed = FIXED[/^\/samples\/([\w-]+)\.jpg$/.exec(file.src ?? "")?.[1] as Sample];
+  return fixed ? { src: `/samples/${fixed}.jpg`, words: samples[fixed].words.join(" "), make: (id) => sampleFile(id, fixed, file.name.replace(/(\.\w+)?$/, "-fixed$1")) } : null;
+}
+
 type Kept = Partial<Record<RuleId, string>>;
 
 interface Round {
