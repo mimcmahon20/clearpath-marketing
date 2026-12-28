@@ -168,6 +168,8 @@ export interface Settings {
   skipped: string[];
   sampleAdId: string | null;
   seededAt: number;
+  /** Which set of sample ads this browser has. */
+  samples?: number;
 }
 
 export interface Data {

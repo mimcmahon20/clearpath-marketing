@@ -11,16 +11,16 @@ import samples from "./samples.json";
 
 export type Sample = keyof typeof samples;
 
-export function sampleFile(id: string, sample: Sample, name = `${sample}.png`): AdFile {
-  const s: { lines: string[]; logo?: string } = samples[sample];
+export function sampleFile(id: string, sample: Sample, name = `${sample}.jpg`): AdFile {
+  const s = samples[sample];
   return {
     id,
     name,
-    type: "image/png",
-    size: 24_000,
+    type: "image/jpeg",
+    size: s.size,
     kind: "image",
-    src: `/samples/${sample}.png`,
-    text: [...s.lines, ...(s.logo ? [s.logo] : [])].join("\n"),
+    src: `/samples/${sample}.jpg`,
+    text: s.words.join("\n"),
     readBy: "file",
   };
 }
@@ -56,6 +56,9 @@ interface Spec {
   rounds: Round[];
   draft?: { words: string; image: Sample };
 }
+
+/** Goes up when the sample ads change, so browsers that hold the old ones get the new ones. */
+export const SAMPLES = 2;
 
 export const LISTING_ID = "listing";
 
@@ -129,9 +132,9 @@ const SPECS: Spec[] = [
     rounds: [
       {
         sent: 1.9,
-        words: "You’re guaranteed a home loan with ClearPath. Find out what you could borrow today.",
+        words: "You’ve been pre-approved for a ClearPath home loan! Tell us where you’d like to live and see what you could borrow today.",
         image: "home-partner",
-        kept: { promise: "Our partner always uses this line." },
+        kept: { promise: "HomeRateGuide uses this line for every lender on its site." },
       },
     ],
   },
@@ -144,12 +147,12 @@ const SPECS: Spec[] = [
     rounds: [
       {
         sent: 7.1,
-        words: "New year, new rates. Personal loans at 11.99% APR. Check yours today.",
+        words: "New year, new rates. Personal loans at 11.99% APR. Tell us what you need and check your rate in about two minutes. It won’t affect your credit score.",
         image: "january-rate",
         decided: 5.9,
         asks: [{ quote: "11.99% APR", text: "Add how long the loan lasts.", fixed: true }],
       },
-      { sent: 1.2, words: "New year, new rates. Personal loans at 11.99% APR for 36 months. Check yours today.", image: "january-rate", opened: true },
+      { sent: 1.2, words: "New year, new rates. Personal loans at 11.99% APR for 36 months. Tell us what you need and check your rate in about two minutes. It won’t affect your credit score.", image: "january-rate", opened: true },
     ],
   },
   {
@@ -157,13 +160,13 @@ const SPECS: Spec[] = [
     name: "Card review video script",
     product: "card",
     placement: "social",
-    from: "A creator",
+    from: "Sam Saves Money",
     creator: true,
     launch: 21,
     rounds: [
       {
         sent: 1.4,
-        words: "I moved my balance to this card and I pay no interest. Link in bio!",
+        words: "Okay, so last month I moved my balance over to the ClearPath card, and I pay no interest. I honestly wish I’d done it sooner. The link is in my bio, and yes, this is an ad.",
         image: "card-review",
         kept: { interest: "It’s in the video description." },
       },
@@ -175,7 +178,7 @@ const SPECS: Spec[] = [
     product: "card",
     placement: "email",
     launch: 25,
-    rounds: [{ sent: 1.1, words: "Thanks for choosing ClearPath. Your new card is on its way.", image: "card-welcome" }],
+    rounds: [{ sent: 1.1, words: "Thanks for choosing ClearPath. Your new card is in the mail and should reach you in 7 to 10 days. When it does, turn it on in the app and add it to your phone.", image: "card-welcome" }],
   },
   {
     id: "consolidate",
@@ -186,7 +189,7 @@ const SPECS: Spec[] = [
     rounds: [
       {
         sent: 2.2,
-        words: "Bring your debts together into one payment. Rates have never been lower. See if you prequalify today.",
+        words: "Five cards, five due dates, five logins. A ClearPath personal loan could bring your debts together into one payment. Rates have never been lower. See if you prequalify today.",
         image: "consolidate",
         decided: 0.9,
         asks: [{ quote: "Rates have never been lower.", text: "We can’t back this up. Please take it out, or say what our rates start at." }],
@@ -199,10 +202,10 @@ const SPECS: Spec[] = [
     product: "mortgage",
     launch: 23,
     rounds: [],
-    draft: { words: "Thinking about a home of your own? See if you prequalify in a few minutes.", image: "prequal-landing" },
+    draft: { words: "Thinking about a home of your own? Tell us about your income and savings, and find out what you could afford. It takes a few minutes and won’t affect your credit score.", image: "prequal-landing" },
   },
 
-  once("card-compare", "Credit card comparison post", "card", 8, 8.2, 6.3, "Compare our cards side by side and see which one fits how you spend.", "card-compare", { placement: "social" }),
+  once("card-compare", "Credit card comparison post", "card", 8, 8.2, 6.3, "Do you want cash back, travel points or a lower rate? Compare our three cards side by side and see which one fits how you spend.", "card-compare", { placement: "social" }),
   {
     id: "prequal-email",
     name: "Prequalification email",
@@ -212,17 +215,17 @@ const SPECS: Spec[] = [
     rounds: [
       {
         sent: 14.2,
-        words: "See if you prequalify for a home loan. It only takes a minute, and there’s nothing to lose.",
+        words: "See if you prequalify for a home loan. Answer a few questions about your income and the home you want. It only takes a minute, and there’s nothing to lose.",
         image: "prequal-email",
         fixed: ["promise"],
         decided: 13,
         asks: [{ quote: "there’s nothing to lose", text: "Too strong. Say what checking does or doesn’t do to their credit score.", fixed: true }],
       },
-      { sent: 11.3, words: "See if you prequalify for a home loan. Checking won’t affect your credit score.", image: "prequal-email", decided: 10.2 },
+      { sent: 11.3, words: "See if you prequalify for a home loan. Answer a few questions about your income and the home you want. Checking won’t affect your credit score.", image: "prequal-email", decided: 10.2 },
     ],
   },
-  once("refinance", "Refinance landing page", "mortgage", -12, 20.4, 18.2, "Thinking about refinancing? See your options before you decide.", "refinance"),
-  once("cash-back", "Cash-back card banner", "card", -20, 27.1, 25.3, "Earn 1.5% cash back on everything you buy.", "cash-back", { placement: "paid" }),
+  once("refinance", "Refinance landing page", "mortgage", -12, 20.4, 18.2, "Is it time to refinance? Put your current loan next to today’s options, including the closing costs, before you decide.", "refinance"),
+  once("cash-back", "Cash-back card banner", "card", -20, 27.1, 25.3, "Coffee, gas, the phone bill. Earn 1.5% cash back on everything you buy, with no yearly fee.", "cash-back", { placement: "paid" }),
   {
     id: "first-home",
     name: "First home guide",
@@ -232,12 +235,12 @@ const SPECS: Spec[] = [
     rounds: [
       {
         sent: 40.3,
-        words: "Buying your first home? Start with what you can afford each month, and skip the bank.",
+        words: "Buying your first home? Start with what you can afford each month. Our guide covers saving up, making an offer and closing day, so you can skip the bank.",
         image: "first-home",
         decided: 39.1,
         asks: [{ quote: "skip the bank", text: "Please don’t run down other lenders.", fixed: true }],
       },
-      { sent: 38.2, words: "Buying your first home? Start with what you can afford each month.", image: "first-home", decided: 37.4 },
+      { sent: 38.2, words: "Buying your first home? Start with what you can afford each month. Our guide covers saving up, making an offer and closing day.", image: "first-home", decided: 37.4 },
     ],
   },
   {
@@ -249,7 +252,7 @@ const SPECS: Spec[] = [
     rounds: [
       {
         sent: 91,
-        words: "Don’t miss the holidays. Borrow today and worry later.",
+        words: "Don’t miss the holidays. Travel, gifts and hosting add up, so borrow today and worry later.",
         image: "holiday-loan",
         decided: 90,
         asks: [
@@ -259,62 +262,62 @@ const SPECS: Spec[] = [
       },
       {
         sent: 89,
-        words: "Plan ahead for the holidays. Get your personal loan in minutes.",
+        words: "Plan ahead for the holidays. Travel, gifts and hosting add up. Get your personal loan in minutes.",
         image: "holiday-loan",
         decided: 88,
         asks: [{ quote: "Get your personal loan in minutes", text: "They can check a rate in minutes, not get a loan.", fixed: true }],
       },
-      { sent: 86, words: "Plan ahead for the holidays. Check your personal loan rate in minutes.", image: "holiday-loan", decided: 84 },
+      { sent: 86, words: "Plan ahead for the holidays. Travel, gifts and hosting add up. Check your personal loan rate in minutes.", image: "holiday-loan", decided: 84 },
     ],
   },
-  once("fall-rates", "Fall rate listing", "loan", -95, 107, 105, "Personal loans at 12.49% APR for 36 months. Check yours today.", "fall-rates", { from: "BestLoanList" }),
+  once("fall-rates", "Fall rate listing", "loan", -95, 107, 105, "ClearPath personal loans, $1,000 to $25,000, at 12.49% APR for 36 months. Check your rate without affecting your credit score.", "fall-rates", { from: "BestLoanList" }),
 
   // Older work, so the library and the dashboard have a real month behind them.
-  once("moving-costs", "Moving costs landing page", "loan", -2, 6.2, 5.1, "Moving soon? See what a personal loan could cover.", "generic-loan"),
-  once("student-card", "Student card flyer", "card", -5, 12.4, 9.8, "Your first card, with no yearly fee. See if it fits you.", "generic-card", { placement: "other" }),
-  once("travel-card", "Travel card search ad", "card", -4, 13.1, 11.5, "Earn points on every trip. Compare our travel card.", "generic-card", { placement: "paid" }),
+  once("moving-costs", "Moving costs landing page", "loan", -2, 6.2, 5.1, "Moving soon? The truck, the deposit and the new couch all come due at once. See what a personal loan could cover.", "moving-costs"),
+  once("student-card", "Student card flyer", "card", -5, 12.4, 9.8, "Your first credit card, with no yearly fee. Set a spending alert, pay on time and start building your credit history. See if it fits you.", "student-card", { placement: "other" }),
+  once("travel-card", "Travel card banner", "card", -4, 13.1, 11.5, "Earn 2 points for every $1 you spend on flights, hotels and trains, and 1 point on everything else. See the travel card.", "travel-card", { placement: "paid" }),
   {
-    ...once("kitchen", "Kitchen remodel post", "loan", -3, 15.2, 13.6, "New kitchen on your list? Pay $240 a month.", "generic-loan", { placement: "social" }),
+    ...once("kitchen", "Kitchen remodel post", "loan", -3, 15.2, 13.6, "New kitchen on your list? Counters, cabinets, done. Pay $240 a month.", "kitchen", { placement: "social" }),
     rounds: [
-      { sent: 15.2, decided: 13.6, words: "New kitchen on your list? Pay $240 a month.", image: "generic-loan", kept: { payment: "There wasn’t room in the post." }, asks: [{ quote: "Pay $240 a month", text: "Add the rate and number of months, or take the payment out.", fixed: true }] },
-      { sent: 12.1, decided: 10.9, words: "New kitchen on your list? See what a personal loan could cover.", image: "generic-loan" },
+      { sent: 15.2, decided: 13.6, words: "New kitchen on your list? Counters, cabinets, done. Pay $240 a month.", image: "kitchen", kept: { payment: "There wasn’t room in the post." }, asks: [{ quote: "Pay $240 a month", text: "Add the rate and number of months, or take the payment out.", fixed: true }] },
+      { sent: 12.1, decided: 10.9, words: "New kitchen on your list? Counters, cabinets, done. See what a personal loan could cover.", image: "kitchen" },
     ],
   },
-  once("home-value", "Home value calculator page", "mortgage", -8, 16.3, 14.1, "Wondering what your home is worth? Start with an estimate.", "generic-home", { from: "HomeRateGuide" }),
+  once("home-value", "Home value calculator page", "mortgage", -8, 16.3, 14.1, "Wondering what your home is worth? Type in your address for an estimate based on recent sales nearby. An estimate is not an appraisal.", "home-value", { from: "HomeRateGuide" }),
   {
-    ...once("balance-transfer", "Balance transfer email", "card", -6, 18.2, 16.9, "Move your balance and pay less while you catch up.", "generic-card", { placement: "email" }),
+    ...once("balance-transfer", "Balance transfer email", "card", -6, 18.2, 16.9, "", "balance-transfer", { placement: "email" }),
     rounds: [
-      { sent: 18.2, decided: 16.9, words: "Move your balance and get 0% intro APR for 15 months.", image: "generic-card", kept: { intro: "The later rate is on the next page." }, asks: [{ quote: "0% intro APR for 15 months", text: "Say what the rate is after the 15 months.", fixed: true }] },
-      { sent: 15.4, decided: 14.2, words: "Move your balance and get 0% intro APR for 15 months, then 19.99% APR.", image: "generic-card" },
+      { sent: 18.2, decided: 16.9, words: "Carrying a balance on another card? Move your balance and get 0% intro APR for 15 months.", image: "balance-transfer", kept: { intro: "The later rate is on the next page." }, asks: [{ quote: "0% intro APR for 15 months", text: "Say what the rate is after the 15 months.", fixed: true }] },
+      { sent: 15.4, decided: 14.2, words: "Carrying a balance on another card? Move your balance and get 0% intro APR for 15 months, then 19.99% APR. A 3% transfer fee applies.", image: "balance-transfer" },
     ],
   },
-  once("wedding", "Wedding loan partner post", "loan", -9, 19.1, 17.2, "Planning a wedding? See if you prequalify for a personal loan.", "generic-loan", { from: "The Budget Bride", placement: "social", fixed: ["promise"] }),
+  once("wedding", "Wedding loan partner post", "loan", -9, 19.1, 17.2, "Seven ways to pay for a wedding, from a long engagement to a small loan. If you want to borrow, see if you prequalify for a ClearPath personal loan. This post is an ad.", "wedding", { from: "The Budget Bride", placement: "social", fixed: ["promise"] }),
   {
-    ...once("easy-cash", "Easy cash search ad", "loan", 4, 9.3, 8.1, "", "generic-loan", { from: "QuickCash Finder", placement: "paid" }),
+    ...once("easy-cash", "QuickCash Finder banner", "loan", 4, 9.3, 8.1, "", "easy-cash", { from: "QuickCash Finder", placement: "paid" }),
     rounds: [
-      { sent: 9.3, decided: 8.1, words: "Guaranteed approval, even with bad credit. Cash today.", image: "generic-loan", kept: { promise: "It’s how people search." }, rejected: "This promises approval to people who may not get it. Please start from one of our approved search ads." },
+      { sent: 9.3, decided: 8.1, words: "Guaranteed approval, even with bad credit! Get your cash today, no questions asked.", image: "easy-cash", kept: { promise: "This line gets us the most clicks." }, rejected: "This promises approval to people who may not get it, and the banner looks nothing like ClearPath. Please start from one of our approved banners." },
     ],
   },
-  once("rate-check", "Rate check button copy", "loan", -10, 21.3, 20.1, "Check your rate. It won’t affect your credit score.", "generic-loan"),
-  once("autopay", "Autopay reminder email", "card", -14, 22.2, 20.6, "Set up autopay and never think about your due date again.", "generic-card", { placement: "email" }),
+  once("rate-check", "Rate check page", "loan", -10, 21.3, 20.1, "Check your rate in about two minutes. Pick an amount, tell us what it’s for, and see your options. It won’t affect your credit score.", "rate-check"),
+  once("autopay", "Autopay reminder email", "card", -14, 22.2, 20.6, "Forgot a due date? It happens. Set up autopay, pick the day that suits you, and we’ll take care of the rest. You can turn it off at any time.", "autopay", { placement: "email" }),
   {
-    ...once("va-loans", "Home loans for veterans page", "mortgage", -13, 24.3, 22.1, "", "generic-home"),
+    ...once("va-loans", "Home loans for veterans page", "mortgage", -13, 24.3, 22.1, "", "va-loans"),
     rounds: [
-      { sent: 24.3, decided: 22.1, words: "You served. Now see your home loan options.", image: "generic-home", fixed: ["government"], asks: [{ image: true, text: "Please use a photo with a current uniform.", fixed: true }] },
-      { sent: 21.2, decided: 19.6, words: "You served. Now see your home loan options.", image: "generic-home" },
+      { sent: 24.3, decided: 22.1, words: "You served. Now see your home loan options. We’ll walk you through the papers you need and what each one is for.", image: "va-loans-seal", fixed: ["government"], asks: [{ image: true, text: "The seal makes this look like a government office. Please use a plain photo instead.", fixed: true }] },
+      { sent: 21.2, decided: 19.6, words: "You served. Now see your home loan options. We’ll walk you through the papers you need and what each one is for.", image: "va-loans" },
     ],
   },
-  once("car-repair", "Car repair loan post", "loan", -16, 25.4, 23.9, "Car trouble? See what a small personal loan could cover.", "generic-loan", { placement: "social" }),
-  once("new-card-offer", "New card holder offer", "card", -18, 26.2, 24.1, "Get $150 back when you spend $500 in your first 90 days.", "generic-card", { placement: "email" }),
-  once("budget-tips", "Budget tips newsletter", "other", -19, 27.5, 26.4, "Five small habits that make a budget stick.", "generic-loan", { placement: "email" }),
-  once("closing-costs", "Closing costs explainer", "mortgage", -21, 28.6, 26.8, "What are closing costs, and who pays them? Here’s a plain guide.", "generic-home", { from: "HomeRateGuide" }),
-  once("dental", "Dental work loan page", "loan", -25, 33.2, 31.9, "Need dental work? See if a personal loan fits your plans.", "generic-loan"),
-  once("groceries-card", "Grocery rewards banner", "card", -28, 36.1, 34.7, "Earn 3% back on groceries, up to $6,000 a year.", "generic-card", { placement: "paid" }),
-  once("downsizing", "Downsizing guide", "mortgage", -33, 41.2, 39.9, "Kids moved out? See what a smaller home could mean for you.", "generic-home"),
-  once("back-to-school", "Back to school loan email", "loan", -40, 48.3, 47, "New school year, new costs. See what a personal loan could cover.", "generic-loan", { placement: "email" }),
-  once("contactless", "Tap to pay card post", "card", -45, 53.4, 52.1, "Tap, pay and go. Every ClearPath card is contactless.", "generic-card", { placement: "social" }),
-  once("rate-watch", "Rate watch newsletter", "mortgage", -50, 58.2, 56.6, "Rates moved this month. Here’s what that means for buyers.", "generic-home", { placement: "email" }),
-  once("solar", "Solar panel loan page", "loan", -58, 66.4, 64.9, "Thinking about solar? See your options for paying for it.", "generic-loan"),
+  once("car-repair", "Car repair loan post", "loan", -16, 25.4, 23.9, "Car trouble never comes at a good time. Get a quote from your mechanic first, then see what a small personal loan could cover.", "car-repair", { placement: "social" }),
+  once("new-card-offer", "New card holder offer", "card", -18, 26.2, 24.1, "Welcome aboard. Get $150 back when you spend $500 in your first 90 days. We’ll add it to your account within two statements.", "new-card-offer", { placement: "email" }),
+  once("budget-tips", "Budget tips newsletter", "other", -19, 27.5, 26.4, "Five small habits that make a budget stick. This month: name every account after what it’s for, and check in for ten minutes on Sundays.", "budget-tips", { placement: "email" }),
+  once("closing-costs", "Closing costs explainer", "mortgage", -21, 28.6, 26.8, "What are closing costs, and who pays them? A plain guide to the fees on your closing papers, and which ones you can ask the seller to cover.", "closing-costs", { from: "HomeRateGuide" }),
+  once("dental", "Dental work loan page", "loan", -25, 33.2, 31.9, "Need dental work? Ask your dentist about a payment plan first. Then see if a personal loan fits your plans.", "dental"),
+  once("groceries-card", "Grocery rewards banner", "card", -28, 36.1, 34.7, "Earn 3% back on groceries, on up to $6,000 a year, and 1% after that.", "groceries-card", { placement: "paid" }),
+  once("downsizing", "Downsizing guide", "mortgage", -33, 41.2, 39.9, "Kids moved out? A smaller home can mean lower bills and less to clean. See what it could mean for you.", "downsizing"),
+  once("back-to-school", "Back to school loan email", "loan", -40, 48.3, 47, "New school year, new costs. Laptops, uniforms and a bigger backpack add up. See what a personal loan could cover.", "back-to-school", { placement: "email" }),
+  once("contactless", "Tap to pay card post", "card", -45, 53.4, 52.1, "Tap, pay and go. Every ClearPath card is contactless, and works on buses and trains in most big cities.", "contactless", { placement: "social" }),
+  once("rate-watch", "Rate watch newsletter", "mortgage", -50, 58.2, 56.6, "Rates moved this month. Here’s what that means for buyers, and three questions to ask before you lock yours in.", "rate-watch", { placement: "email" }),
+  once("solar", "Solar panel loan page", "loan", -58, 66.4, 64.9, "Thinking about solar? Get two or three quotes, ask about tax credits, then see your options for paying for it.", "solar"),
 ];
 
 function answered(finding: Finding, reasons: Kept): Finding {
@@ -341,7 +344,7 @@ export function build(spec: Spec, now: number): Rows {
   const events: AdEvent[] = [];
 
   const add = (number: number, words: string, image: Sample) => {
-    const file = sampleFile(`${spec.id}-f${number}`, image, spec.id === LISTING_ID ? "listing-image.png" : undefined);
+    const file = sampleFile(`${spec.id}-f${number}`, image, spec.id === LISTING_ID ? "listing-image.jpg" : undefined);
     files.push(file);
     const version: Version = { id: versionId(spec.id, number), adId: spec.id, number, words, fileIds: [file.id], findings: [], check: null };
     versions.push(version);
@@ -429,7 +432,7 @@ export function seed(now: number): Data {
     files: {},
     comments: {},
     events: {},
-    settings: { id: "settings", shortcuts: true, clicks: {}, skipped: [], sampleAdId: LISTING_ID, seededAt: now },
+    settings: { id: "settings", shortcuts: true, clicks: {}, skipped: [], sampleAdId: LISTING_ID, seededAt: now, samples: SAMPLES },
   };
   for (const spec of SPECS) {
     const rows = build(spec, now);
@@ -440,4 +443,29 @@ export function seed(now: number): Data {
     for (const e of rows.events) data.events[e.id] = e;
   }
   return data;
+}
+
+const RENAMED: Record<string, Sample> = { "generic-loan": "rate-check", "generic-card": "card-compare", "generic-home": "prequal-landing" };
+
+/** Swaps in the newest sample ads for a returning visitor. Ads that people made themselves stay as they are. */
+export function refreshSamples(old: Data, now: number): Data {
+  if (old.settings.samples === SAMPLES) return old;
+  const fresh = seed(now);
+  const mine = <T extends { adId: string }>(rows: Record<string, T>) => Object.fromEntries(Object.entries(rows).filter(([, r]) => !fresh.ads[r.adId]));
+  const versions = mine(old.versions);
+  const files: Data["files"] = {};
+  for (const id of Object.values(versions).flatMap((v) => v.fileIds)) {
+    const file = old.files[id];
+    const name = file?.src && /([\w-]+)\.png$/.exec(file.src)?.[1];
+    const sample = name && (RENAMED[name] ?? (name in samples ? (name as Sample) : null));
+    if (file) files[id] = sample ? { ...sampleFile(id, sample), readBy: file.readBy, text: file.readBy ? samples[sample].words.join("\n") : "" } : file;
+  }
+  return {
+    ads: { ...Object.fromEntries(Object.entries(old.ads).filter(([id]) => !fresh.ads[id])), ...fresh.ads },
+    versions: { ...versions, ...fresh.versions },
+    files: { ...files, ...fresh.files },
+    comments: { ...mine(old.comments), ...fresh.comments },
+    events: { ...mine(old.events), ...fresh.events },
+    settings: { ...old.settings, skipped: old.settings.skipped.filter((id) => !fresh.ads[id]), sampleAdId: fresh.settings.sampleAdId, seededAt: now, samples: SAMPLES },
+  };
 }
