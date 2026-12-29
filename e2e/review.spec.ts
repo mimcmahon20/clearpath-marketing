@@ -48,3 +48,35 @@ test("selected words become a numbered comment", async ({ page }) => {
   await page.keyboard.press("Escape");
   await expect(page.locator(".cp-ad-words sup")).toHaveText("1");
 });
+
+test("each action is stamped on the ad, and nobody has to wait for it", async ({ page }) => {
+  await page.goto("/review");
+  const first = await heading(page).innerText();
+  // Keeps every stamp that was drawn, since each one is gone in about half a second.
+  await page.evaluate(() => {
+    const seen: string[] = ((window as unknown as { stamps: string[] }).stamps = []);
+    new MutationObserver((all) => all.forEach((m) => m.addedNodes.forEach((n) => n instanceof HTMLElement && n.classList.contains("app-stamp") && seen.push(n.innerText)))).observe(document.body, { childList: true });
+  });
+  const stamps = () => page.evaluate(() => (window as unknown as { stamps: string[] }).stamps);
+  await page.keyboard.press("a");
+  await page.keyboard.press("s");
+  await page.keyboard.press("x");
+  await page.getByLabel("Your reason").fill("This offer has ended.");
+  await page.keyboard.press("Control+Enter");
+  expect(await stamps()).toEqual(["Approved", "Skipped for now", "Rejected"]);
+  await expect(page.locator(".app-sheet, .app-stamp")).toHaveCount(0);
+  await page.keyboard.press("z");
+  await expect.poll(async () => (await stamps()).length).toBe(4);
+  await expect(page.locator(".app-sheet, .app-stamp")).toHaveCount(0);
+  await expect(heading(page)).not.toHaveText(first);
+});
+
+test("with less motion asked for, there is no stamp", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/review");
+  const name = await heading(page).innerText();
+  await page.keyboard.press("a");
+  await expect(page.locator(".app-stamp")).toHaveCount(0);
+  await expect(page.getByText(`Approved ${name}`)).toBeVisible();
+  await expect(page.locator(".app-sheet")).toHaveCount(0);
+});

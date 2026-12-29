@@ -7,12 +7,14 @@ import { useEffect, useRef, useState } from "react";
 import { AdView, FoundWords, type Mark } from "@/components/ad-view";
 import { useApp } from "@/components/app-state";
 import { DecisionButtons, RejectDialog, useDecision } from "@/components/decision";
+import type { DoneKind } from "@/components/decision-kinds";
 import { HistoryButton } from "@/components/history";
 import { AdMeta } from "@/components/icons";
 import { BeforeAfter, Empty, ErrorText, Field } from "@/components/parts";
 import { pickedWords } from "@/components/pick-words";
 import { Shell } from "@/components/shell";
 import { earnedTip, Key, Shortcuts } from "@/components/shortcuts";
+import { stampAd, unstampAd } from "@/components/stamp";
 import { Verdicts, Where } from "@/components/verdicts";
 import { addComment, decisionState, openAd, removeComment, setSkipped, skipAd } from "@/lib/data/actions";
 import { filesOf, getVersion, reviewQueue, sentVersion, whyShown } from "@/lib/derive";
@@ -50,7 +52,8 @@ function ReviewQueue({ wanted }: { wanted: string | null }) {
     if (wanted) router.replace("/review", { scroll: false });
     top();
   };
-  const back = (id: string) => {
+  const back = (id: string, kind: DoneKind) => {
+    unstampAd(kind);
     router.replace(`/review?ad=${id}`, { scroll: false });
     setAt(id);
     top();
@@ -62,13 +65,15 @@ function ReviewQueue({ wanted }: { wanted: string | null }) {
     const { id, name } = ad;
     skipAd(id);
     offerUndo({
+      kind: "skipped",
       text: `Skipped ${name} for now`,
       tip: clicked && earnedTip("skip") ? "Next time, press S" : undefined,
       undo: () => {
         setSkipped(before);
-        back(id);
+        back(id, "skipped");
       },
     });
+    stampAd("skipped");
     go(queue.find((a) => a.id !== id)!.id);
   };
 
@@ -107,7 +112,7 @@ function Shortcutless() {
   );
 }
 
-function ReviewOne({ data, ad, left, why, onNext, onUndo, onSkip }: { data: Data; ad: Ad; left: number; why: string; onNext: () => void; onUndo: (id: string) => void; onSkip: (clicked: boolean) => void }) {
+function ReviewOne({ data, ad, left, why, onNext, onUndo, onSkip }: { data: Data; ad: Ad; left: number; why: string; onNext: () => void; onUndo: (id: string, kind: DoneKind) => void; onSkip: (clicked: boolean) => void }) {
   const version = sentVersion(data, ad)!;
   const files = filesOf(data, version);
   const { mine, earlier, unmarked, notFixed } = decisionState(data, ad);
@@ -150,7 +155,7 @@ function ReviewOne({ data, ad, left, why, onNext, onUndo, onSkip }: { data: Data
       card.current?.scrollIntoView({ block: "center", behavior: "smooth" });
     },
     onDecided: onNext,
-    onUndo: () => onUndo(ad.id),
+    onUndo: (kind) => onUndo(ad.id, kind),
   });
 
   const old = ad.version > 1 ? getVersion(data, ad.id, ad.version - 1) : ad.renews && data.ads[ad.renews] ? sentVersion(data, data.ads[ad.renews]) : undefined;
@@ -208,7 +213,7 @@ function ReviewOne({ data, ad, left, why, onNext, onUndo, onSkip }: { data: Data
       </div>
       <div className="app-cols">
         <div className="app-stay" style={{ flex: "3 1 440px" }}>
-          <section className="cp-card cp-stack" aria-label="The ad" data-tour="ad" onMouseUp={() => setTimeout(commentOnPicked)}>
+          <section className="cp-card cp-stack" aria-label="The ad" data-tour="ad" data-stamp onMouseUp={() => setTimeout(commentOnPicked)}>
             <AdView ad={ad} words={version.words} files={files} marks={marks} onCommentPicture={() => write({ kind: "image" })} wordsRef={(el) => void (words.current = el)} />
             {pictured(files) ? (
               <div className="app-on-picture">

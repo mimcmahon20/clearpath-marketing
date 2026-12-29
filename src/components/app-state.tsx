@@ -5,6 +5,7 @@ import { finalizeDue, moveDeadline } from "@/lib/data/actions";
 import { store } from "@/lib/data/store";
 import { DECISION_MS } from "@/lib/derive";
 import type { Data } from "@/lib/types";
+import type { DoneKind } from "./decision-kinds";
 
 export const MARKETER_EMAIL = "marketer@clearpath.example";
 export const COMPLIANCE_EMAIL = "compliance@clearpath.example";
@@ -12,6 +13,7 @@ export const COMPLIANCE_EMAIL = "compliance@clearpath.example";
 export interface UndoToast {
   id: number;
   text: string;
+  kind: DoneKind;
   tip?: string;
   undo: () => void;
   /** The ad whose decision waits for this message to end. Skips have none. */

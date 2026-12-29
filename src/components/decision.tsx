@@ -6,11 +6,13 @@ import { decide, decisionState, undoDecision } from "@/lib/data/actions";
 import { store } from "@/lib/data/store";
 import type { Ad, Data } from "@/lib/types";
 import { useApp } from "./app-state";
+import type { DoneKind } from "./decision-kinds";
 import { Dialog } from "./dialog";
 import { Field } from "./parts";
+import { stampAd } from "./stamp";
 import { earnedTip, Key, type Shortcut } from "./shortcuts";
 
-type Kind = "approved" | "changes" | "rejected";
+type Kind = Exclude<DoneKind, "skipped">;
 
 const DONE: Record<Kind, (name: string) => string> = {
   approved: (n) => `Approved ${n}`,
@@ -25,7 +27,7 @@ interface Options {
   /** Called when changes are asked for without saying which. */
   onNothingToChange?: () => void;
   onDecided: () => void;
-  onUndo: () => void;
+  onUndo: (kind: Kind) => void;
 }
 
 /** The three decisions, their keys, and the message with Undo that follows. */
@@ -46,13 +48,15 @@ export function useDecision(ad: Ad | undefined, { before, onNothingToChange, onD
     const tip = clicked && earnedTip(kind) ? `Next time, press ${KEYS[kind]}` : undefined;
     offerUndo({
       adId: ad.id,
+      kind,
       text: DONE[kind](ad.name),
       tip: unsent ? `Your ${state.mine.length === 1 ? "comment wasn’t" : "comments weren’t"} sent.` : tip,
       undo: () => {
-        if (undoDecision(ad.id)) onUndo();
+        if (undoDecision(ad.id)) onUndo(kind);
       },
     });
     setRejecting(false);
+    stampAd(kind);
     onDecided();
   };
 

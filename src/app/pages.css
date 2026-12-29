@@ -884,3 +884,83 @@ p.app-with-icon > .cp-i {
     font-size: 15px;
   }
 }
+
+/* The decision stamped on an ad before the next one shows. Timing is in components/stamp.ts. */
+[data-done="approved"] {
+  --done: var(--approved);
+  --done-tint: var(--approved-tint);
+}
+[data-done="changes"] {
+  --done: var(--changes);
+  --done-tint: var(--changes-tint);
+}
+[data-done="rejected"] {
+  --done: var(--rejected);
+  --done-tint: var(--rejected-tint);
+}
+[data-done="skipped"] {
+  --done: var(--ink-muted);
+  --done-tint: var(--canvas);
+}
+.app-sheet {
+  position: fixed;
+  inset: 0;
+  z-index: 4;
+  display: block;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--canvas);
+  pointer-events: none;
+}
+.app-sheet > main {
+  position: absolute;
+  margin: 0;
+}
+.app-sheet .is-done {
+  box-shadow: 0 0 0 2px var(--done);
+}
+.app-stamp {
+  position: fixed;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 10px 24px 10px 18px;
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--done);
+  box-shadow:
+    0 0 0 3px var(--done),
+    inset 0 0 0 3px var(--surface),
+    inset 0 0 0 4px var(--done);
+  font: 700 28px/36px var(--font-sans);
+  white-space: nowrap;
+  transform: rotate(-5deg);
+  pointer-events: none;
+}
+.app-stamp svg {
+  flex: none;
+  width: 30px;
+  height: 30px;
+}
+.app-said {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.app-done {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  /* Takes no more height than the text, so the message stays as tall as it was. */
+  margin: -2px 0 -2px -8px;
+  border-radius: 50%;
+  background: var(--done-tint);
+  color: var(--done);
+}
+.app-done .cp-i {
+  width: 18px;
+  height: 18px;
+}
