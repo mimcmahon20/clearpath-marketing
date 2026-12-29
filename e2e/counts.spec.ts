@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { bar } from "./helpers";
+import { approve } from "./helpers";
 
 test("the header says how many ads wait on each person", async ({ page }) => {
   await page.goto("/marketer");
@@ -13,7 +13,7 @@ test("the header says how many ads wait on each person", async ({ page }) => {
   await page.goto("/review");
   const left = Number((await page.getByText(/ads left to review/).innerText()).match(/\d+/)![0]);
   await expect(page.locator(".app-count")).toHaveText(String(left));
-  await bar(page).getByRole("button", { name: "Approve" }).click();
+  await approve(page);
   await expect(page.locator(".app-count")).toHaveText(String(left - 1));
   await page.getByRole("button", { name: "Undo" }).click();
   await expect(page.locator(".app-count")).toHaveText(String(left));

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { bar, checkAd, heading, noSidewaysScroll } from "./helpers";
+import { approve, bar, checkAd, heading, noSidewaysScroll } from "./helpers";
 
 const card = (page: Page) => page.getByRole("dialog", { name: /./ }).and(page.locator(".tour-card, .tour-end"));
 const at = (page: Page, title: string) => expect(card(page).getByRole("heading", { name: title })).toBeVisible();
@@ -85,7 +85,7 @@ test("the marketer tour works with the real buttons", async ({ page }) => {
   await at(page, "That’s the marketer’s side");
   await go(page, "Fix this ad yourself");
   await page.getByText("I fixed this").first().click();
-  await expect(page.getByText("1 of 2 fixed.")).toBeVisible();
+  await expect(page.getByText("1 of 2 answered.")).toBeVisible();
   expect(asked).toBe(0);
 });
 
@@ -142,7 +142,7 @@ test("nothing outside the lit part works until the tour ends", async ({ page, is
   await page.keyboard.press("Escape");
   await expect(page.locator(".tour")).toHaveCount(0);
   await expect(heading(page)).toHaveText(/BestLoanList/);
-  await page.keyboard.press("a");
+  await approve(page, "key");
   await expect(page.getByText(/^Approved BestLoanList/)).toBeVisible();
 });
 

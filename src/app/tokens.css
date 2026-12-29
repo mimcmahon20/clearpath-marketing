@@ -83,6 +83,10 @@ html {
   background: var(--canvas);
   scrollbar-gutter: stable;
 }
+/* The page stays put behind a popup. The space for its scrollbar is kept, so nothing shifts. */
+html:has(dialog[open], .tour-end) {
+  overflow: hidden;
+}
 body {
   margin: 0;
 }

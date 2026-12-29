@@ -1,9 +1,10 @@
 "use client";
 
 import { Check, Flag, X } from "lucide-react";
-import { useState, type MouseEvent } from "react";
+import { useState, type MouseEvent, type ReactNode } from "react";
 import { decide, decisionState, undoDecision } from "@/lib/data/actions";
 import { store } from "@/lib/data/store";
+import { justDecided } from "@/lib/derive";
 import type { Ad, Data } from "@/lib/types";
 import { useApp } from "./app-state";
 import type { DoneKind } from "./decision-kinds";
@@ -32,19 +33,23 @@ interface Options {
 
 /** The three decisions, their keys, and the message with Undo that follows. */
 export function useDecision(ad: Ad | undefined, { before, onNothingToChange, onDecided, onUndo }: Options) {
-  const { offerUndo, undo, clearUndo } = useApp();
-  const [rejecting, setRejecting] = useState(false);
+  const { offerUndo, undo, clearUndo, say } = useApp();
+  /** The decision whose reason is being typed. */
+  const [asking, setAsking] = useState<"approved" | "rejected" | null>(null);
 
   const make = (kind: Kind, clicked: boolean, reason?: string) => {
     if (!ad) return;
-    if (kind === "changes") before?.();
+    // A second press of the same key or button must not decide the next ad. A typed reason comes first where one is needed, so that can't slip.
+    if (!reason && justDecided(store.getSnapshot().data!, Date.now())) return say("This is the next ad, so your second press did nothing.");
+    if (kind !== "approved") before?.();
     const { data } = store.getSnapshot();
     const state = decisionState(data!, data!.ads[ad.id]);
+    if (kind === "approved" && state.canApprove && state.warnings.length && !reason) return setAsking("approved");
     if (!decide(ad.id, kind, reason)) {
       if (kind === "changes" && !state.canAsk) onNothingToChange?.();
       return;
     }
-    const unsent = kind !== "changes" && state.mine.length > 0;
+    const unsent = kind === "approved" && state.mine.length > 0;
     const tip = clicked && earnedTip(kind) ? `Next time, press ${KEYS[kind]}` : undefined;
     offerUndo({
       adId: ad.id,
@@ -55,7 +60,7 @@ export function useDecision(ad: Ad | undefined, { before, onNothingToChange, onD
         if (undoDecision(ad.id)) onUndo(kind);
       },
     });
-    setRejecting(false);
+    setAsking(null);
     stampAd(kind);
     onDecided();
   };
@@ -63,7 +68,7 @@ export function useDecision(ad: Ad | undefined, { before, onNothingToChange, onD
   const shortcuts: Shortcut[] = [
     { key: "a", label: "Approve", run: () => make("approved", false) },
     { key: "r", label: "Request changes", run: () => make("changes", false) },
-    { key: "x", label: "Reject", run: () => ad && setRejecting(true) },
+    { key: "x", label: "Reject", run: () => ad && setAsking("rejected") },
     {
       key: "z",
       label: "Undo",
@@ -73,18 +78,18 @@ export function useDecision(ad: Ad | undefined, { before, onNothingToChange, onD
       },
     },
   ];
-  return { make, rejecting, setRejecting, shortcuts };
+  return { make, asking, setAsking, shortcuts };
 }
 
 type Decision = ReturnType<typeof useDecision>;
 
 export function DecisionButtons({ data, ad, decision, strict }: { data: Data; ad: Ad; decision: Decision; strict?: boolean }) {
-  const { canApprove, canAsk } = decisionState(data, ad);
+  const { canApprove, canAsk, warnings } = decisionState(data, ad);
   const on = data.settings.shortcuts;
   const clicked = (e: MouseEvent) => e.detail > 0;
   return (
     <>
-      <button type="button" className="cp-btn cp-btn-reject app-decide" onClick={() => decision.setRejecting(true)}>
+      <button type="button" className="cp-btn cp-btn-reject app-decide" onClick={() => decision.setAsking("rejected")}>
         <X className="cp-i" aria-hidden />
         Reject
         {on && <Key>X</Key>}
@@ -94,7 +99,7 @@ export function DecisionButtons({ data, ad, decision, strict }: { data: Data; ad
         Request changes
         {on && <Key>R</Key>}
       </button>
-      <button type="button" className={`cp-btn app-decide${canApprove && !canAsk ? " cp-btn-main" : ""}`} disabled={!canApprove} onClick={(e) => decision.make("approved", clicked(e))}>
+      <button type="button" className={`cp-btn app-decide${canApprove && !canAsk && !warnings.length ? " cp-btn-main" : ""}`} disabled={!canApprove} onClick={(e) => decision.make("approved", clicked(e))}>
         <Check className="cp-i" aria-hidden />
         Approve
         {on && <Key>A</Key>}
@@ -103,27 +108,74 @@ export function DecisionButtons({ data, ad, decision, strict }: { data: Data; ad
   );
 }
 
-export function RejectDialog({ ad, decision }: { ad: Ad | undefined; decision: Decision }) {
+/** Asks for the reason behind a rejection, or behind an approval over an open warning. */
+export function ReasonDialogs({ data, ad, decision }: { data: Data; ad: Ad | undefined; decision: Decision }) {
+  if (!ad) return null;
+  const { mine, notFixed, warnings } = decisionState(data, ad);
+  const comments = mine.length + notFixed;
+  const close = () => decision.setAsking(null);
   return (
-    <Dialog open={Boolean(ad) && decision.rejecting} onClose={() => decision.setRejecting(false)} title="Why can’t this ad run?" sub={ad?.name}>
-      <RejectForm onReject={(reason, clicked) => decision.make("rejected", clicked, reason)} />
-    </Dialog>
+    <>
+      <Dialog open={decision.asking === "rejected"} onClose={close} title="Why can’t this ad run?" sub={ad.name}>
+        <ReasonForm
+          hint={comments ? `The marketer will see this and your ${comments === 1 ? "comment" : `${comments} comments`}.` : "The marketer will see this."}
+          missing="Type a reason, so the marketer knows what to do."
+          onSend={(reason, clicked) => decision.make("rejected", clicked, reason)}
+          button={{ look: "cp-btn-reject", label: "Reject this ad" }}
+        />
+      </Dialog>
+      <Dialog open={decision.asking === "approved"} onClose={close} title="Why is this OK to run?" sub={ad.name}>
+        <ReasonForm
+          hint="Kept in the approval record. The marketer sees it too."
+          missing="Type a reason, so the record shows why."
+          onSend={(reason, clicked) => decision.make("approved", clicked, reason)}
+          button={{ look: "cp-btn-main", label: "Approve with this reason" }}
+          onCancel={close}
+        >
+          <div className="cp-status is-changes app-open-warnings">
+            <Flag className="cp-i" aria-hidden />
+            {warnings.length === 1 ? (
+              <span>1 warning is still open: {warnings[0].title}</span>
+            ) : (
+              <div>
+                {warnings.length} warnings are still open:
+                <ul>
+                  {warnings.map((f) => (
+                    <li key={f.id}>{f.title}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
+        </ReasonForm>
+      </Dialog>
+    </>
   );
 }
 
-function RejectForm({ onReject }: { onReject: (reason: string, clicked: boolean) => void }) {
+interface FormProps {
+  hint: string;
+  missing: string;
+  button: { look: string; label: string };
+  onSend: (reason: string, clicked: boolean) => void;
+  onCancel?: () => void;
+  children?: ReactNode;
+}
+
+function ReasonForm({ hint, missing, button, onSend, onCancel, children }: FormProps) {
   const [reason, setReason] = useState("");
   const [tried, setTried] = useState(false);
-  const send = (clicked: boolean) => (reason.trim() ? onReject(reason, clicked) : setTried(true));
+  const send = (clicked: boolean) => (reason.trim() ? onSend(reason, clicked) : setTried(true));
   return (
     <div className="cp-stack">
-      <Field label="Your reason" hint="The marketer will see this." error={tried && !reason.trim() ? "Type a reason, so the marketer knows what to do." : undefined}>
+      {children}
+      <Field label="Your reason" hint={hint} error={tried && !reason.trim() ? missing : undefined}>
         {(p) => (
           <textarea
             {...p}
             className="cp-input"
             rows={3}
-            autoFocus
+            data-focus
             maxLength={500}
             value={reason}
             onChange={(e) => setReason(e.target.value)}
@@ -137,10 +189,15 @@ function RejectForm({ onReject }: { onReject: (reason: string, clicked: boolean)
         )}
       </Field>
       <div className="cp-row">
-        <button type="button" className="cp-btn cp-btn-reject" onClick={(e) => send(e.detail > 0)}>
-          Reject this ad
+        <button type="button" className={`cp-btn ${button.look}`} onClick={(e) => send(e.detail > 0)}>
+          {button.label}
           <Key>⌘↵</Key>
         </button>
+        {onCancel && (
+          <button type="button" className="cp-btn cp-btn-quiet" onClick={onCancel}>
+            Cancel
+          </button>
+        )}
       </div>
     </div>
   );

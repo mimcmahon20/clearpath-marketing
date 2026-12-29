@@ -17,8 +17,8 @@ const SORTS = {
   expires: { label: "Expires soonest", by: (a: TableRow, b: TableRow) => (a.ad.runsUntil ?? "").localeCompare(b.ad.runsUntil ?? "") },
 };
 
-/** Everyone's approved ads. A reviewer opens the record; a marketer opens the ad to use it. */
-export function Library({ side }: { side: "marketer" | "reviewer" }) {
+/** Everyone's approved ads, ready to use again. */
+export function Library() {
   const { data, now } = useApp();
   const [open, setOpen] = useState<string | null>(null);
   const rows: TableRow[] = !data
@@ -32,12 +32,12 @@ export function Library({ side }: { side: "marketer" | "reviewer" }) {
             words: sentVersion(data, ad)?.words ?? "",
             versioned: true,
             cells: [{ text: publisherLabel(ad) }, { text: shortDay(ad.approvedAt!, now) }, { text: shortDay(ad.runsUntil!, now), small: s.text, smallIcon: s.canRun ? (s.tone ? TURN_ICON.soon : TURN_ICON.approved) : TURN_ICON.rejected, tone: s.tone || "is-approved" }],
-            action: side === "reviewer" ? { label: "Open", href: `/review/ads/${ad.id}/record` } : { label: "View", onClick: () => setOpen(ad.id) },
+            action: { label: "View", onClick: () => setOpen(ad.id) },
           };
         });
 
   return (
-    <Shell side={side} title="Approved library">
+    <Shell side="marketer" title="Approved library">
       <div className="app-top">
         <h1 className="title">Approved library</h1>
       </div>
@@ -54,8 +54,8 @@ export function Library({ side }: { side: "marketer" | "reviewer" }) {
             sorts={SORTS}
             empty={
               <Empty title="No approved ads yet" text="Approved ads from everyone show up here, ready to use.">
-                <Link className="cp-btn" href={side === "marketer" ? "/marketer" : "/review"}>
-                  {side === "marketer" ? "Go to my submissions" : "Go to reviewing"}
+                <Link className="cp-btn" href="/marketer">
+                  Go to my submissions
                 </Link>
               </Empty>
             }

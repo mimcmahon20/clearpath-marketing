@@ -5,15 +5,15 @@ import { useParams, useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { FilePicture, PartLabel, partsOf } from "@/components/ad-view";
 import { useApp } from "@/components/app-state";
-import { DecisionButtons, RejectDialog, useDecision } from "@/components/decision";
+import { DecisionButtons, ReasonDialogs, useDecision } from "@/components/decision";
 import { HistoryButton } from "@/components/history";
 import { AdMeta } from "@/components/icons";
 import { DiffText, MissingAd } from "@/components/parts";
 import { Shell } from "@/components/shell";
 import { Shortcuts } from "@/components/shortcuts";
-import { Verdicts } from "@/components/verdicts";
+import { openQuestion, Verdicts } from "@/components/verdicts";
 import { decisionState, openAd } from "@/lib/data/actions";
-import { filesOf, getVersion, sentVersion } from "@/lib/derive";
+import { filesOf, getVersion, keptWarnings, sentVersion } from "@/lib/derive";
 import { diffWords } from "@/lib/text";
 import type { Version } from "@/lib/types";
 
@@ -41,13 +41,13 @@ export function Changes() {
       </Shell>
     );
 
-  const { earlier, mine, unmarked, notFixed } = decisionState(data, ad);
+  const { earlier, mine, notFixed } = decisionState(data, ad);
   const parts = diffWords(before.words, after.words);
-  const both = earlier.length === 2 ? "both" : earlier.length === 1 ? "it" : "all of them";
-  const title = notFixed ? "Not everything is fixed" : unmarked ? "Can this ad run?" : "Everything you asked for is fixed";
-  const kept = after.findings.filter((f) => f.answer?.kind === "kept").length;
-  const sub = unmarked
-    ? `Mark ${both} as Fixed or Not fixed first.`
+  const question = openQuestion(earlier);
+  const title = notFixed ? "Not everything is fixed" : question ? question.title : earlier.some((c) => c.kept) ? "Every comment is settled" : "Everything you asked for is fixed";
+  const kept = keptWarnings(after).length;
+  const sub = question
+    ? question.sub
     : notFixed || mine.length
       ? "Send it back with your comments."
       : kept
@@ -92,7 +92,7 @@ export function Changes() {
       }
     >
       <Shortcuts list={decision.shortcuts} />
-      <RejectDialog ad={open ? ad : undefined} decision={decision} />
+      <ReasonDialogs data={data} ad={open ? ad : undefined} decision={decision} />
       <div className="app-top">
         <div>
           <h1 className="title">{ad.name}</h1>
@@ -111,7 +111,7 @@ export function Changes() {
       </div>
       {open && earlier.length > 0 && (
         <section className="cp-card cp-stack">
-          <h2 className="heading">Did they fix what you asked for?</h2>
+          <h2 className="heading">What you asked for</h2>
           <Verdicts comments={earlier} />
         </section>
       )}

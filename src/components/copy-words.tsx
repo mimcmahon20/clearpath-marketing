@@ -4,7 +4,7 @@ import { Check, Copy } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useApp } from "./app-state";
 
-export function CopyWords({ words, main }: { words: string; main?: boolean }) {
+export function CopyWords({ words, main, label = "Copy the words" }: { words: string; main?: boolean; label?: string }) {
   const { say } = useApp();
   const [done, setDone] = useState(false);
   useEffect(() => {
@@ -17,14 +17,14 @@ export function CopyWords({ words, main }: { words: string; main?: boolean }) {
       await navigator.clipboard.writeText(words);
       setDone(true);
     } catch {
-      say("Your browser didn’t let us copy. Select the words and copy them yourself.");
+      say("Your browser didn’t let us copy. Select the text and copy it yourself.");
     }
   };
   const Icon = done ? Check : Copy;
   return (
     <button type="button" className={`cp-btn${main ? " cp-btn-main" : ""}`} onClick={() => void copy()}>
       <Icon className="cp-i" aria-hidden />
-      <span aria-live="polite">{done ? "Copied" : "Copy the words"}</span>
+      <span aria-live="polite">{done ? "Copied" : label}</span>
     </button>
   );
 }

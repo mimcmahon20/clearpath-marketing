@@ -4,15 +4,18 @@ import { RefreshCw } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { copyToDraft, markTakenDown } from "@/lib/data/actions";
 import { shortDay } from "@/lib/dates";
-import { filesOf, sentVersion, standing } from "@/lib/derive";
+import { fromComment } from "@/lib/partner";
+import { commentsOn, decisionOn, filesOf, sentVersion, standing } from "@/lib/derive";
 import { publisherLabel } from "@/lib/labels";
 import type { Ad } from "@/lib/types";
 import { AdView } from "./ad-view";
 import { useApp } from "./app-state";
+import { CopyForPartner } from "./copy-partner";
 import { CopyWords } from "./copy-words";
 import { Dialog } from "./dialog";
 import { VersionHistory } from "./history";
 import { StatusLine } from "./parts";
+import { Where } from "./verdicts";
 
 export function ApprovalStatus({ ad }: { ad: Ad }) {
   const { now } = useApp();
@@ -35,6 +38,8 @@ export function AdDialog({ ad, onClose, marketer }: { ad: Ad | null; onClose: ()
     );
   const approved = ad.status === "approved";
   const state = approved ? standing(ad, now) : null;
+  const comments = ad.status === "rejected" ? commentsOn(data, ad.id, ad.version).filter((c) => !c.draft) : [];
+  const why = approved ? decisionOn(data, ad)?.reason : undefined;
   const again = (renews: boolean) => router.push(`/marketer/new?ad=${copyToDraft(ad.id, renews)}`);
 
   return (
@@ -51,7 +56,24 @@ export function AdDialog({ ad, onClose, marketer }: { ad: Ad | null; onClose: ()
             <p>
               <b>Reviewer’s reason:</b> {ad.rejectedReason}
             </p>
+            {comments.length > 0 && (
+              <div className="app-comments">
+                {comments.map((c, i) => (
+                  <article key={c.id} className="cp-comment">
+                    <span className="cp-num">{i + 1}</span>
+                    <Where comment={c} />
+                    <p>{c.text}</p>
+                  </article>
+                ))}
+              </div>
+            )}
+            {marketer && ad.rejectedReason && <CopyForPartner ad={ad} points={comments.map(fromComment)} rejected={ad.rejectedReason} />}
           </div>
+        )}
+        {why && (
+          <p>
+            <b>Why the reviewer approved it with a warning open:</b> {why}
+          </p>
         )}
         <AdView ad={ad} words={version.words} files={filesOf(data, version)} />
         {state && (state.canRun || marketer) && (

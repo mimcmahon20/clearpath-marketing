@@ -113,7 +113,7 @@ export const TOURS: Record<TourSide, Step[]> = {
     {
       id: "decide",
       title: "Send it back in one click",
-      body: "You left a comment, so Request changes is now the main button. Without comments, it’s Approve.",
+      body: "You left a comment, so Request changes is now the main button.",
       action: "Choose “Request changes”",
       lit: ["bar"],
       live: ["request-changes"],
@@ -258,7 +258,7 @@ export const TOURS: Record<TourSide, Step[]> = {
     {
       id: "asked",
       title: "The reviewer asked for 2 changes",
-      body: "All the feedback is in one list. Fix each one, tick it off and send version 2. The reviewer then checks only what changed.",
+      body: "All the feedback is in one list. Fix each one, or say why yours should stay, and send version 2. The reviewer then checks only what changed.",
       next: "Finish",
       lit: ["asked"],
       live: [],

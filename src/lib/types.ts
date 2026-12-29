@@ -146,6 +146,10 @@ export interface Comment {
   draft: boolean;
   /** The marketer ticked "I fixed this". */
   markedFixed: boolean;
+  /** Why the marketer kept their words instead. Empty until they have typed a reason. */
+  kept?: string;
+  /** The automatic check's finding that the reviewer turned into this comment. */
+  finding?: string;
   replies: Reply[];
   verdict: "fixed" | "not-fixed" | null;
   verdictNote: string;
@@ -162,6 +166,8 @@ export interface AdEvent {
   at: number;
   comments?: number;
   reason?: string;
+  /** Who made this decision. */
+  by?: string;
   /** What the automatic check found when this version was sent, and what the marketer did about it. */
   found?: { rule: RuleId; kept: boolean }[];
 }

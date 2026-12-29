@@ -2,6 +2,7 @@
 
 import { Mail, Undo2, X } from "lucide-react";
 import { useEffect, useRef } from "react";
+import { DECISION_MS } from "@/lib/derive";
 import { useTourStep } from "@/lib/tour/state";
 import { type Note, type UndoToast, useApp, usePausable } from "./app-state";
 import { DoneIcon } from "./decision-kinds";
@@ -23,7 +24,7 @@ export function Toasts() {
 
 function UndoMessage({ toast }: { toast: UndoToast }) {
   const { clearUndo, data } = useApp();
-  const { held, hold } = usePausable(toast, clearUndo);
+  const { held, hold, start } = usePausable(toast, clearUndo);
   // The tour explains this message, so its time waits until that step is over.
   const explained = useTourStep() === "undo";
   const holding = useRef(hold);
@@ -59,7 +60,7 @@ function UndoMessage({ toast }: { toast: UndoToast }) {
         Undo
         {data?.settings.shortcuts && <Key>Z</Key>}
       </button>
-      <span className="app-toast-time" aria-hidden />
+      <span className="app-toast-time" style={{ animationDelay: `${start - DECISION_MS}ms` }} aria-hidden />
     </div>
   );
 }

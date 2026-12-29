@@ -6,8 +6,10 @@ import { load, wipe } from "@/lib/data/db";
 import { fixedImage, LISTING_ID, refreshSamples, seed } from "@/lib/data/seed";
 import { resetEverything, store } from "@/lib/data/store";
 import { addDays, addMonths, DAY, toDay } from "@/lib/dates";
-import { commentsOn, history, metrics, reviewQueue, riskOf, sentVersion, standing, waitingAds, workingVersion } from "@/lib/derive";
+import { commentsOn, decisionOn, history, justDecided, keptWarnings, metrics, needsMarketer, reviewQueue, riskOf, runningOut, sentVersion, standing, waitingAds, whyShown, workingVersion } from "@/lib/derive";
+import { fromComment, partnerMessage, partnerOf } from "@/lib/partner";
 import { fillFix, runRules } from "@/lib/rules";
+import { REVIEWER } from "@/lib/labels";
 import { foldTwins } from "@/lib/check/twins";
 import { shownIn } from "@/lib/text";
 
@@ -132,9 +134,33 @@ describe("the queue", () => {
   });
 });
 
+const OK = "Compliance has seen the landing page.";
+
 describe("a decision", () => {
+  it("needs a reason to approve over an open warning, and keeps it on the record", () => {
+    expect(act.decide(LISTING_ID, "approved")).toBe(false);
+    expect(act.decide(LISTING_ID, "approved", "  ")).toBe(false);
+    expect(act.decide(LISTING_ID, "approved", OK)).toBe(true);
+    finish(LISTING_ID);
+    expect(decisionOn(data(), data().ads[LISTING_ID])).toMatchObject({ kind: "approved", reason: OK });
+    const clean = reviewQueue(data(), Date.now()).find((a) => a.version === 1 && !keptWarnings(sentVersion(data(), a)).length)!;
+    expect(act.decide(clean.id, "approved")).toBe(true);
+  });
+
+  it("can start from a warning, on the same words", () => {
+    const ad = data().ads[LISTING_ID];
+    const v = sentVersion(data(), ad)!;
+    const [f] = keptWarnings(v);
+    act.askForFix(LISTING_ID, f);
+    const [c] = commentsOn(data(), LISTING_ID, 1);
+    expect(c).toMatchObject({ finding: f.id, draft: true, anchor: { kind: "words", start: v.words.indexOf("$199") } });
+    expect(c.text).toContain("for ____ months at ____% APR");
+    expect(c.text).toContain(f.why);
+    expect(act.decide(LISTING_ID, "changes")).toBe(true);
+  });
+
   it("leaves the queue at once, but the marketer sees nothing until it is final", () => {
-    expect(act.decide(LISTING_ID, "approved")).toBe(true);
+    expect(act.decide(LISTING_ID, "approved", OK)).toBe(true);
     expect(waitingAds(data(), Date.now()).some((a) => a.id === LISTING_ID)).toBe(false);
     expect(data().ads[LISTING_ID].status).toBe("waiting");
     expect(act.finalizeDue()).toEqual([]);
@@ -145,10 +171,34 @@ describe("a decision", () => {
 
   it("can be undone with nothing left behind", () => {
     const before = structuredClone(data().ads[LISTING_ID]);
-    act.decide(LISTING_ID, "approved");
+    act.decide(LISTING_ID, "approved", OK);
     expect(act.undoDecision(LISTING_ID)).toBe(true);
     expect(data().ads[LISTING_ID]).toEqual(before);
     expect(act.undoDecision(LISTING_ID)).toBe(false);
+  });
+
+  it("says who made it and when", () => {
+    act.decide(LISTING_ID, "approved", OK);
+    finish(LISTING_ID);
+    expect(decisionOn(data(), data().ads[LISTING_ID])).toMatchObject({ kind: "approved", by: REVIEWER });
+    expect(history(data(), data().ads[LISTING_ID], Date.now()).at(-1)!.detail).toContain(`${REVIEWER} approved version 1`);
+    for (const e of Object.values(data().events)) if (e.kind !== "sent") expect(e.by, e.id).toBeTruthy();
+  });
+
+  it("sends the reviewer's comments along with a rejection", () => {
+    act.addComment(LISTING_ID, { kind: "ad" }, "Wrong logo");
+    act.decide(LISTING_ID, "rejected", "Can't run");
+    finish(LISTING_ID);
+    expect(commentsOn(data(), LISTING_ID, 1)).toMatchObject([{ text: "Wrong logo", draft: false }]);
+    expect(decisionOn(data(), data().ads[LISTING_ID])).toMatchObject({ kind: "rejected", reason: "Can't run", comments: 1 });
+  });
+
+  it("is only just made for a moment, or until it is taken back", () => {
+    act.decide(LISTING_ID, "approved", OK);
+    const { at } = data().ads[LISTING_ID].pending!;
+    expect([justDecided(data(), at + 1400), justDecided(data(), at + 1600)]).toEqual([true, false]);
+    act.undoDecision(LISTING_ID);
+    expect(justDecided(data(), at)).toBe(false);
   });
 
   it("needs a comment to request changes and a reason to reject", () => {
@@ -207,6 +257,63 @@ it("goes all the way round: changes, fix, still not fixed, fix, approved", () =>
   ]);
 });
 
+it("lets the marketer keep their words, and the reviewer have the last word", () => {
+  const id = send("See if you prequalify today.");
+  act.addComment(id, { kind: "words", quote: "today", start: 22 }, "Take this out");
+  act.decide(id, "changes");
+  finish(id);
+  act.startNextVersion(id);
+  const [c] = commentsOn(data(), id, 1);
+  act.keepMine(c.id, " ");
+  expect(act.isAnswered(data().comments[c.id])).toBe(false);
+  act.keepMine(c.id, "It really is today");
+  expect(act.isAnswered(data().comments[c.id])).toBe(true);
+  act.saveFindings(id, { key: "k2", at: 1, mode: "basic" }, [], {}, "browser");
+  expect(act.sendAd(id)).toBe(true);
+  expect(whyShown(data(), data().ads[id], "next", Date.now())).toContain("kept their words and gave a reason");
+  expect(act.decide(id, "approved")).toBe(false);
+  act.setVerdict(c.id, "not-fixed");
+  expect(act.decide(id, "changes")).toBe(true);
+  finish(id);
+  // It goes back as a fresh comment, without the old answer.
+  const [again] = commentsOn(data(), id, 2);
+  expect(again).toMatchObject({ text: "Take this out", markedFixed: false });
+  expect(again.kept).toBeUndefined();
+});
+
+describe("a partner's message", () => {
+  it("names partners only, and never ClearPath", () => {
+    expect(partnerOf(data().ads[LISTING_ID])).toBe("BestLoanList");
+    expect(partnerOf({ publisherKind: "clearpath", publisherName: "" })).toBeNull();
+  });
+  it("lists every comment", () => {
+    act.addComment(LISTING_ID, { kind: "image" }, "Old logo");
+    act.addComment(LISTING_ID, { kind: "ad" }, "Say our name");
+    const text = partnerMessage(data().ads[LISTING_ID], commentsOn(data(), LISTING_ID, 1).map(fromComment), Date.now());
+    expect(text).toContain("these 2 changes");
+    expect(text).toContain("1. On the image:\nOld logo");
+    expect(text).toContain("2. About the whole ad:\nSay our name");
+  });
+});
+
+describe("the dashboard", () => {
+  it("shows reviews getting faster than the month before", () => {
+    const m = metrics(data(), Date.now());
+    expect(m.days!).toBeLessThan(m.before.days!);
+    expect(m.rounds!).toBeLessThan(m.before.rounds!);
+    expect(m.firstTime!).toBeGreaterThan(m.before.firstTime!);
+    expect(m.weeks).toHaveLength(8);
+    expect(m.weeks.every((w) => w.days !== null)).toBe(true);
+  });
+  it("lists approvals running out until they are renewed or taken down", () => {
+    const ending = runningOut(data(), Date.now());
+    expect(ending.length).toBeGreaterThan(1);
+    expect(needsMarketer(data(), Date.now()).map((a) => a.id)).toEqual(expect.arrayContaining(ending.map((a) => a.id)));
+    act.markTakenDown(ending[0].id);
+    expect(runningOut(data(), Date.now()).map((a) => a.id)).not.toContain(ending[0].id);
+  });
+});
+
 describe("a problem in the words and in the picture of them", () => {
   const words = "You’re pre-approved for a loan. Apply today.";
   const start = () => {
@@ -230,13 +337,62 @@ describe("a problem in the words and in the picture of them", () => {
     act.reopenFinding(id, f.id);
     expect(v().findings.map((x) => [x.source, x.answer?.kind ?? "open"])).toEqual([["words", "open"]]);
     act.takeFix(id, f.id, f.fix!.after);
-    act.swapFile(id, "pic", act.sampleForm("tour", "2030-01-01").files[0]);
-    expect(v().findings.every((x) => x.answer)).toBe(true);
+    const file = act.sampleForm("tour", "2030-01-01").files[0];
+    act.swapFile(id, "pic", file);
+    // Nobody has looked at the new picture yet, so nothing is called fixed.
+    expect(v().findings.map((x) => x.answer?.kind ?? "open")).toEqual(["fixed", "open"]);
+    act.saveFindings(id, { key: "k2", at: 2, mode: "basic" }, [], {}, "browser");
+    expect(v().findings.map((x) => x.answer?.kind ?? "open")).toEqual(["fixed", "own"]);
   });
   it("says how much of the words a picture shows", () => {
     expect(shownIn(words, "ClearPath\nYou're pre-approved\nfor a loan\nApply today")).toBe("all");
     expect(shownIn("See if you prequalify. Pick an amount that suits you.", "Pick an amount\nthat suits you")).toBe("some");
     expect(shownIn(words, "Personal loans\nCheck your rate")).toBe("none");
+  });
+});
+
+describe("a new file for an ad with a kept warning", () => {
+  const line = "No impact to your credit score";
+  const start = (by: "rules" | "claude") => {
+    const pic = (id: string, text: string) => ({ ...act.sampleForm("tour", "2030-01-01").files[0], id, text });
+    const id = act.saveDraft({ ...act.sampleForm("mistakes", "2030-01-01"), files: [pic("one", line)], words: "Hello." });
+    const found = (source: string, quote = line) => ({ id: `${by}:${source}:0`, rule: "other" as const, severity: "medium" as const, source, quote, title: "T", why: "W", fix: null, by, answer: null });
+    const check = (n: number, list: ReturnType<typeof found>[]) => act.saveFindings(id, { key: `k${n}`, at: n, mode: "basic" }, list, {}, "browser");
+    check(1, [found("one")]);
+    act.answerFinding(id, `${by}:one:0`, { kind: "kept", reason: "It is a soft check" });
+    const answers = () => workingVersion(data(), data().ads[id])!.findings.map((f) => f.answer);
+    return { id, pic, found, check, answers };
+  };
+  const kept = { kind: "kept", reason: "It is a soft check" };
+
+  it.each(["rules", "claude"] as const)("keeps the reason while the same words are there (%s)", (by) => {
+    const { id, pic, found, check, answers } = start(by);
+    act.swapFile(id, "one", pic("two", `New. ${line}`));
+    expect(answers()).toEqual([kept]);
+    check(2, [found("two")]);
+    expect(answers()).toEqual([kept]);
+  });
+  it("keeps the reason when Claude quotes a little more, or misses it this time", () => {
+    const { id, pic, found, check, answers } = start("claude");
+    act.swapFile(id, "one", pic("two", `${line}!`));
+    check(2, [found("two", `${line}!`)]);
+    expect(answers()).toEqual([kept]);
+    check(3, []);
+    expect(answers()).toEqual([kept]);
+  });
+  it("says fixed only once the check finds the words gone", () => {
+    const { id, pic, check, answers } = start("claude");
+    act.swapFile(id, "one", pic("two", "Something else"));
+    expect(answers()).toEqual([kept]);
+    check(2, []);
+    expect(answers()).toEqual([{ kind: "own" }]);
+  });
+  it("keeps the reason when the file is changed on the form", () => {
+    const { id, pic, found, check, answers } = start("claude");
+    act.saveDraft({ ...act.sampleForm("mistakes", "2030-01-01"), files: [pic("two", line)], words: "Hello." }, id);
+    expect(act.readyToSend(workingVersion(data(), data().ads[id]))).toBe(false);
+    check(2, [found("two")]);
+    expect(answers()).toEqual([kept]);
   });
 });
 

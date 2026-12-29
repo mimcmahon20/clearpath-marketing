@@ -38,7 +38,8 @@ test("an ad goes from the marketer to the library, with one round of changes", a
   await expect(page.getByText("[Mocked] Email sent to marketer@clearpath.example")).toBeVisible();
 
   await page.goto(`/review/ads/${id}/record`);
-  await expect(page.getByText("Reviewer approved version 2")).toBeVisible();
+  await expect(page.getByText("Maya Chen approved version 2")).toBeVisible();
+  await expect(page.getByText("Maya Chen, compliance reviewer")).toBeVisible();
   await page.goto("/marketer/library");
   await page.getByRole("button", { name: "View Loop test ad" }).click();
   await expect(page.getByRole("dialog").getByRole("button", { name: "Copy the words" })).toBeVisible();

@@ -16,7 +16,7 @@ const NAV = {
   ],
   reviewer: [
     ["/review", "Review ads"],
-    ["/review/library", "Approved library"],
+    ["/review/library", "Past decisions"],
     ["/review/dashboard", "Dashboard"],
   ],
 } as const;
@@ -33,7 +33,7 @@ export function Shell({ side, title, bar, children, wide = true }: { side?: keyo
   const links = side ? NAV[side] : [];
   // What waits on this person, beside the link that leads to it. Null while it is still loading.
   const count = !data ? null : side === "marketer" ? needsMarketer(data, now).length : waitingAds(data, now).length;
-  // The deepest link that holds this page is the current one. An approval record belongs to the library.
+  // The deepest link that holds this page is the current one. A record belongs to the past decisions.
   const at = path.endsWith("/record") ? "/review/library" : path;
   const current = [...links].sort((a, b) => b[0].length - a[0].length).find(([href]) => at === href || at.startsWith(`${href}/`))?.[0];
 

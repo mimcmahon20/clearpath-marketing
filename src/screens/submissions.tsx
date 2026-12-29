@@ -13,6 +13,7 @@ import { Shell } from "@/components/shell";
 import { daysUntil, relativeDay, shortDay } from "@/lib/dates";
 import { commentsOn, needsMarketer, sentVersion, standing, workingVersion } from "@/lib/derive";
 import { useTourStep } from "@/lib/tour/state";
+import { partnerOf } from "@/lib/partner";
 import type { Ad, Data } from "@/lib/types";
 
 const TABS = [
@@ -57,6 +58,9 @@ function happening(data: Data, ad: Ad, now: number): Cell {
   }
 }
 
+const OURS = "ClearPath";
+const fromWhom = (row: TableRow) => partnerOf(row.ad) ?? OURS;
+
 export function Submissions() {
   const { data, now } = useApp();
   const touring = useTourStep() === "start";
@@ -98,6 +102,9 @@ export function Submissions() {
         };
       });
 
+  const names = [...new Set(rows.map((r) => partnerOf(r.ad) ?? OURS))].sort((a, b) => Number(b === OURS) - Number(a === OURS) || a.localeCompare(b));
+  const from = { label: "From", options: [["", "Everyone"], ...names.map((n) => [n, n])] as [string, string][], of: fromWhom };
+
   const empties = {
     needs: { title: "Nothing needs you", text: "Drafts, ads that need changes and approvals that are running out show up here." },
     waiting: { title: "Nothing is with compliance", text: "Ads you send wait here until a reviewer decides." },
@@ -132,6 +139,7 @@ export function Submissions() {
               key={tab}
               rows={rows}
               partners
+              filter={names.length > 1 ? from : undefined}
               first="40%"
               columns={[
                 { head: "What’s happening", width: "30%", plain: true },

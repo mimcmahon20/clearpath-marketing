@@ -6,18 +6,21 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { AdView, FoundWords, type Mark } from "@/components/ad-view";
 import { useApp } from "@/components/app-state";
-import { DecisionButtons, RejectDialog, useDecision } from "@/components/decision";
+import { DecisionButtons, ReasonDialogs, useDecision } from "@/components/decision";
 import type { DoneKind } from "@/components/decision-kinds";
 import { HistoryButton } from "@/components/history";
 import { AdMeta } from "@/components/icons";
-import { BeforeAfter, Empty, ErrorText, Field } from "@/components/parts";
+import { BeforeAfter, DiffText, Empty, ErrorText, Field } from "@/components/parts";
+import { Passed } from "@/components/passed";
 import { pickedWords } from "@/components/pick-words";
 import { Shell } from "@/components/shell";
 import { earnedTip, Key, Shortcuts } from "@/components/shortcuts";
 import { stampAd, unstampAd } from "@/components/stamp";
-import { Verdicts, Where } from "@/components/verdicts";
-import { addComment, decisionState, openAd, removeComment, setSkipped, skipAd } from "@/lib/data/actions";
-import { filesOf, getVersion, reviewQueue, sentVersion, whyShown } from "@/lib/derive";
+import { openQuestion, Verdicts, Where } from "@/components/verdicts";
+import { addComment, askForFix, decisionState, openAd, removeComment, setSkipped, skipAd } from "@/lib/data/actions";
+import { filesOf, getVersion, keptWarnings, reviewQueue, sameFiles, sentVersion, whyShown } from "@/lib/derive";
+import { withBlanks } from "@/lib/partner";
+import { passedChecks } from "@/lib/rules";
 import { diffWords, locate } from "@/lib/text";
 import { useTourStep } from "@/lib/tour/state";
 import type { Ad, AdFile, Comment, Data, Finding, Version } from "@/lib/types";
@@ -84,7 +87,7 @@ function ReviewQueue({ wanted }: { wanted: string | null }) {
         <Shortcutless />
         <Empty level="h1" title="You’re all caught up" text="New ads open here as soon as they arrive.">
           <Link className="cp-btn" href="/review/library">
-            See the approved library
+            See past decisions
           </Link>
         </Empty>
       </Shell>
@@ -115,7 +118,7 @@ function Shortcutless() {
 function ReviewOne({ data, ad, left, why, onNext, onUndo, onSkip }: { data: Data; ad: Ad; left: number; why: string; onNext: () => void; onUndo: (id: string, kind: DoneKind) => void; onSkip: (clicked: boolean) => void }) {
   const version = sentVersion(data, ad)!;
   const files = filesOf(data, version);
-  const { mine, earlier, unmarked, notFixed } = decisionState(data, ad);
+  const { mine, earlier, notFixed } = decisionState(data, ad);
   const step = useTourStep();
   const [chosen, setComposer] = useState<Composer>({ mode: "closed" });
   // The tour opens the saved comments itself, and takes them away again when it ends.
@@ -159,10 +162,11 @@ function ReviewOne({ data, ad, left, why, onNext, onUndo, onSkip }: { data: Data
   });
 
   const old = ad.version > 1 ? getVersion(data, ad.id, ad.version - 1) : ad.renews && data.ads[ad.renews] ? sentVersion(data, data.ads[ad.renews]) : undefined;
-  const kept = version.findings.filter((f) => f.answer?.kind === "kept");
+  const kept = keptWarnings(version);
   const marks = marksOn(version, old, mine, composer, kept);
-  const title = notFixed ? "Not everything is fixed" : unmarked ? "Did they fix what you asked for?" : "Can this ad run?";
-  const sub = unmarked ? `Mark ${earlier.length === 1 ? "your comment" : "each comment"} as Fixed or Not fixed first.` : notFixed ? "Send it back with your comments." : undefined;
+  const question = openQuestion(earlier);
+  const title = notFixed ? "Not everything is fixed" : (question?.title ?? "Can this ad run?");
+  const sub = question ? question.sub : notFixed ? "Send it back with your comments." : undefined;
 
   return (
     <Shell
@@ -187,7 +191,7 @@ function ReviewOne({ data, ad, left, why, onNext, onUndo, onSkip }: { data: Data
           { key: "enter", label: "Add the comment you’re writing", run: save, whileTyping: true },
         ]}
       />
-      <RejectDialog ad={ad} decision={decision} />
+      <ReasonDialogs data={data} ad={ad} decision={decision} />
       <div className="cp-left app-left" data-tour="top">
         <span role="status">
           {left} {left === 1 ? "ad" : "ads"} left to review
@@ -239,7 +243,7 @@ function ReviewOne({ data, ad, left, why, onNext, onUndo, onSkip }: { data: Data
               <Verdicts comments={earlier} />
             </section>
           )}
-          <CheckCard version={version} kept={kept} />
+          <CheckCard ad={ad} version={version} kept={kept} mine={mine} />
           <section className="cp-card cp-stack" data-tour="comments" ref={card}>
             <h2 className="heading">Your comments</h2>
             {mine.length > 0 ? (
@@ -339,8 +343,6 @@ function marksOn(version: Version, old: Version | undefined, mine: Comment[], co
   return marks;
 }
 
-const sameFiles = (a: AdFile[], b: AdFile[]) => a.length === b.length && a.every((f, i) => f.name === b[i].name && f.size === b[i].size && f.src === b[i].src);
-
 function Changed({ ad, old, version, data }: { ad: Ad; old: Version; version: Version; data: Data }) {
   const swapped = !sameFiles(filesOf(data, old), filesOf(data, version));
   const resent = ad.version > 1;
@@ -365,7 +367,7 @@ function Changed({ ad, old, version, data }: { ad: Ad; old: Version; version: Ve
   );
 }
 
-function CheckCard({ version, kept }: { version: Version; kept: Finding[] }) {
+function CheckCard({ ad, version, kept, mine }: { ad: Ad; version: Version; kept: Finding[]; mine: Comment[] }) {
   const fixed = version.findings.length - kept.length;
   return (
     <section className="cp-card cp-stack" data-tour="kept">
@@ -381,7 +383,8 @@ function CheckCard({ version, kept }: { version: Version; kept: Finding[] }) {
         </span>
       )}
       {kept.map((f) => (
-        <div key={f.id}>
+        <div key={f.id} className="cp-stack app-tight app-warning">
+          <div>
           <p>
             <b>{f.title}</b>
           </p>
@@ -391,6 +394,35 @@ function CheckCard({ version, kept }: { version: Version; kept: Finding[] }) {
               <b>Marketer’s reason:</b> {f.answer.reason}
             </p>
           )}
+          </div>
+          <p className="cp-why">
+            <b>Why it matters:</b> {f.why}
+          </p>
+          {f.fix && (
+            <div className="app-rewrite">
+              <p className="cp-small cp-muted">Suggested rewrite</p>
+              {f.fix.after ? (
+                <p className="cp-quote">
+                  <DiffText parts={diffWords(f.fix.before, withBlanks(f.fix.after))} side="after" />
+                </p>
+              ) : (
+                <p>Take these words out.</p>
+              )}
+            </div>
+          )}
+          <div role="status">
+            {mine.some((c) => c.finding === f.id) ? (
+              <p className="cp-status is-sent">
+                <Check className="cp-i" aria-hidden />
+                Added to your comments
+              </p>
+            ) : (
+              <button type="button" className="cp-btn" aria-label={`Ask for this fix: ${f.title}`} onClick={() => askForFix(ad.id, f)}>
+                <Flag className="cp-i" aria-hidden />
+                Ask for this fix
+              </button>
+            )}
+          </div>
         </div>
       ))}
       {fixed > 0 && (
@@ -399,6 +431,7 @@ function CheckCard({ version, kept }: { version: Version; kept: Finding[] }) {
           {fixed === 1 ? "thing" : "things"} before sending.
         </p>
       )}
+      {version.check && <Passed list={passedChecks(ad.product ?? "other", kept)} other={kept.length > 0} />}
       {version.check?.mode === "basic" && <p className="cp-small cp-muted">Only our fixed rules looked at this ad.</p>}
     </section>
   );

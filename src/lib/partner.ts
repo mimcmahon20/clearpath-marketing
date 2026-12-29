@@ -20,10 +20,8 @@ export const fromComment = (c: Comment): Point => ({
   text: c.text,
 });
 
-const BLANKS: Record<string, string> = { months: "[number of months]", apr: "[yearly rate]", later: "[later rate]", years: "[number of years]" };
-
-/** The suggested words with a plain blank wherever only the marketer knows the number. */
-export const withBlanks = (after: string, blank = (field: string) => BLANKS[field]) => after.replace(/\{(\w+)\}/g, (_, field: string) => blank(field));
+/** The suggested words with a blank wherever only the marketer knows the number. */
+export const withBlanks = (after: string) => after.replace(/\{\w+\}/g, "____");
 
 export const fromFinding = (f: Finding): Point => ({
   where: words(f.quote),

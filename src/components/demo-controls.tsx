@@ -19,7 +19,7 @@ const FILLS: [SampleKind, string][] = [
 
 /** For people looking around. It floats outside the product and is not part of it. */
 export function DemoControls() {
-  const { data, say, clearUndo } = useApp();
+  const { data, say, clearMessages } = useApp();
   const router = useRouter();
   const path = usePathname();
   const ref = useRef<HTMLDetailsElement>(null);
@@ -52,7 +52,7 @@ export function DemoControls() {
     startTour(side);
   };
   const stage = (to: "waiting" | "changes" | "approved", place: string, text: string) => {
-    clearUndo();
+    clearMessages();
     setSample(to);
     say(text);
     close();
@@ -119,7 +119,7 @@ export function DemoControls() {
                   <button
                     type="button"
                     onClick={() => {
-                      clearUndo();
+                      clearMessages();
                       resetEverything();
                       say("Everything is back to the start");
                       close();

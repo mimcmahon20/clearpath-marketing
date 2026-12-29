@@ -1,6 +1,6 @@
 import { DAY, daysUntil, shortDay } from "./dates";
 import { ruleShort } from "./rules";
-import type { Ad, AdEvent, AdFile, Comment, Data, RuleId, Version } from "./types";
+import type { Ad, AdEvent, AdFile, Comment, Data, Finding, RuleId, Version } from "./types";
 import { versionId } from "./types";
 
 export const DECISION_MS = 10_000;
@@ -26,6 +26,9 @@ export function workingVersion(data: Data, ad: Ad): Version | undefined {
 export const filesOf = (data: Data, version: Version | undefined): AdFile[] =>
   (version?.fileIds ?? []).map((id) => data.files[id]).filter(Boolean);
 
+export const sameFile = (a: AdFile, b: AdFile) => a.name === b.name && a.size === b.size && a.src === b.src;
+export const sameFiles = (a: AdFile[], b: AdFile[]) => a.length === b.length && a.every((f, i) => sameFile(f, b[i]));
+
 export function commentsOn(data: Data, adId: string, version: number): Comment[] {
   return Object.values(data.comments)
     .filter((c) => c.adId === adId && c.version === version)
@@ -36,6 +39,17 @@ export const eventsOf = (data: Data, adId: string): AdEvent[] =>
   Object.values(data.events)
     .filter((e) => e.adId === adId)
     .sort((a, b) => a.at - b.at || a.version - b.version);
+
+/** The final decision on an ad's newest version, if there is one. */
+export const decisionOn = (data: Data, ad: Ad): AdEvent | undefined => data.events[`${versionId(ad.id, ad.version)}:decision`];
+
+const SECOND_PRESS_MS = 1500;
+
+/** True for a moment after a decision, while the next ad has only just come up. Taking the decision back ends it. */
+export const justDecided = (data: Data, now: number) => Object.values(data.ads).some((ad) => ad.pending && now - ad.pending.at < SECOND_PRESS_MS);
+
+/** Warnings from the automatic check that the marketer left in the ad. */
+export const keptWarnings = (v: Version | undefined): Finding[] => v?.findings.filter((f) => f.answer?.kind === "kept") ?? [];
 
 export type Risk = "High" | "Medium" | "Low";
 
@@ -109,13 +123,21 @@ export function whyShown(data: Data, ad: Ad, place: "first" | "next" | "picked",
   ].filter(Boolean);
   if (data.settings.skipped.includes(ad.id) && place !== "picked") return "You skipped this one earlier.";
   if (ad.version > 1) {
-    const asked = commentsOn(data, ad.id, ad.version - 1).length;
-    return `You asked for ${asked} ${asked === 1 ? "change" : "changes"} last time. Only the underlined words are new.`;
+    const comments = commentsOn(data, ad.id, ad.version - 1);
+    const asked = comments.length;
+    const kept = comments.filter((c) => c.kept).length;
+    return `You asked for ${asked} ${asked === 1 ? "change" : "changes"} last time. ${kept === asked && kept ? "The marketer kept their words and gave a reason." : `${whatIsNew(data, ad)}${kept ? ` The marketer kept ${kept} and gave a reason.` : ""}`}`;
   }
   if (place === "picked") return cap(`${inDays(n)}, ${risk.toLowerCase()} risk.`);
   if (reasons.length) return `Shown ${place} because ${reasons.join(" and ")}.`;
   if (risk === "Low" && place === "next") return "Low risk, so it comes after the others.";
   return `Shown ${place} because it ${inDays(n)}.`;
+}
+
+function whatIsNew(data: Data, ad: Ad): string {
+  const [old, v] = [getVersion(data, ad.id, ad.version - 1), sentVersion(data, ad)];
+  if (sameFiles(filesOf(data, old), filesOf(data, v))) return old?.words === v?.words ? "Nothing is new." : "Only the underlined words are new.";
+  return old?.words === v?.words ? "Only the image is new." : "The underlined words and the image are new.";
 }
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -134,6 +156,8 @@ export interface HistoryRow {
 function sentDetail(e: AdEvent, data: Data): string {
   if (e.version > 1) {
     const asked = commentsOn(data, e.adId, e.version - 1);
+    const kept = asked.filter((c) => c.kept).length;
+    if (kept) return kept === asked.length ? "Marketer kept their words and gave a reason" : `Marketer fixed ${asked.length - kept} and kept ${kept}`;
     if (asked.length) return asked.length === 1 ? "Comment marked fixed" : asked.length === 2 ? "Both comments marked fixed" : `All ${asked.length} comments marked fixed`;
   }
   const found = e.found ?? [];
@@ -146,12 +170,13 @@ function sentDetail(e: AdEvent, data: Data): string {
 export function history(data: Data, ad: Ad, now: number): HistoryRow[] {
   const rows: HistoryRow[] = eventsOf(data, ad.id).map((e) => {
     const day = shortDay(e.at, now);
+    const who = e.by ?? "Reviewer";
     if (e.kind === "sent")
       return { id: e.id, kind: "sent", mark: `v${e.version}`, title: `Version ${e.version} sent`, detail: `${day} · ${sentDetail(e, data)}`, ...(e.version > 1 && { compare: e.version }) };
     if (e.kind === "changes")
-      return { id: e.id, kind: "changes", mark: String(e.comments ?? 0), title: "Changes requested", detail: `${day} · Reviewer left ${e.comments} ${e.comments === 1 ? "comment" : "comments"}` };
-    if (e.kind === "approved") return { id: e.id, kind: "approved", mark: "", title: "Approved", detail: `${day} · Reviewer approved version ${e.version}` };
-    return { id: e.id, kind: "rejected", mark: "", title: "Rejected", detail: `${day} · Reviewer rejected version ${e.version}` };
+      return { id: e.id, kind: "changes", mark: String(e.comments ?? 0), title: "Changes requested", detail: `${day} · ${who} left ${e.comments} ${e.comments === 1 ? "comment" : "comments"}` };
+    if (e.kind === "approved") return { id: e.id, kind: "approved", mark: "", title: "Approved", detail: `${day} · ${who} approved version ${e.version}` };
+    return { id: e.id, kind: "rejected", mark: "", title: "Rejected", detail: `${day} · ${who} rejected version ${e.version}${e.comments ? ` and left ${e.comments} ${e.comments === 1 ? "comment" : "comments"}` : ""}` };
   });
   const open = sentVersion(data, ad);
   if (ad.status === "waiting" && open)
