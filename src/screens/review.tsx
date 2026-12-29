@@ -17,7 +17,7 @@ import { earnedTip, Key, Shortcuts } from "@/components/shortcuts";
 import { stampAd, unstampAd } from "@/components/stamp";
 import { Verdicts, Where } from "@/components/verdicts";
 import { addComment, decisionState, openAd, removeComment, setSkipped, skipAd } from "@/lib/data/actions";
-import { filesOf, getVersion, reviewQueue, sentVersion, whyShown } from "@/lib/derive";
+import { filesOf, getVersion, reviewQueue, sameFiles, sentVersion, whyShown } from "@/lib/derive";
 import { diffWords, locate } from "@/lib/text";
 import { useTourStep } from "@/lib/tour/state";
 import type { Ad, AdFile, Comment, Data, Finding, Version } from "@/lib/types";
@@ -84,7 +84,7 @@ function ReviewQueue({ wanted }: { wanted: string | null }) {
         <Shortcutless />
         <Empty level="h1" title="You’re all caught up" text="New ads open here as soon as they arrive.">
           <Link className="cp-btn" href="/review/library">
-            See the approved library
+            See past decisions
           </Link>
         </Empty>
       </Shell>
@@ -187,7 +187,7 @@ function ReviewOne({ data, ad, left, why, onNext, onUndo, onSkip }: { data: Data
           { key: "enter", label: "Add the comment you’re writing", run: save, whileTyping: true },
         ]}
       />
-      <RejectDialog ad={ad} decision={decision} />
+      <RejectDialog data={data} ad={ad} decision={decision} />
       <div className="cp-left app-left" data-tour="top">
         <span role="status">
           {left} {left === 1 ? "ad" : "ads"} left to review
@@ -338,8 +338,6 @@ function marksOn(version: Version, old: Version | undefined, mine: Comment[], co
   }
   return marks;
 }
-
-const sameFiles = (a: AdFile[], b: AdFile[]) => a.length === b.length && a.every((f, i) => f.name === b[i].name && f.size === b[i].size && f.src === b[i].src);
 
 function Changed({ ad, old, version, data }: { ad: Ad; old: Version; version: Version; data: Data }) {
   const swapped = !sameFiles(filesOf(data, old), filesOf(data, version));

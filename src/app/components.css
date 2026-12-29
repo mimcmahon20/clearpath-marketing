@@ -907,6 +907,7 @@ textarea.cp-input {
   max-height: calc(100vh - 64px);
   padding: 0;
   overflow: auto;
+  overscroll-behavior: contain;
   border: 1px solid var(--line);
   border-radius: var(--radius-lg);
   background: var(--surface);

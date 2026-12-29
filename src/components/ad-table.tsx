@@ -37,30 +37,35 @@ export interface TableRow {
   versioned: boolean;
 }
 
-export function AdTable({ rows, columns, first, sorts, empty }: { rows: TableRow[]; columns: Column[]; first: string; sorts: Record<string, { label: string; by: (a: TableRow, b: TableRow) => number }>; empty: ReactNode }) {
+export function AdTable({ rows, columns, first, sorts, empty, filter }: { /** One more way to narrow the list. Its first option shows everything. */ filter?: { label: string; options: [string, string][]; of: (row: TableRow) => string }; rows: TableRow[]; columns: Column[]; first: string; sorts: Record<string, { label: string; by: (a: TableRow, b: TableRow) => number }>; empty: ReactNode }) {
   const [query, setQuery] = useState("");
   const [product, setProduct] = useState<Product | "all">("all");
+  const everything = filter?.options[0][0];
+  const [only, setOnly] = useState(everything);
   const [sort, setSort] = useState(Object.keys(sorts)[0]);
   const [pages, setPages] = useState(1);
   const [history, setHistory] = useState<Ad | null>(null);
 
   const by = (sorts[sort] ?? Object.values(sorts)[0]).by;
+  const of = filter?.of;
   const found = useMemo(() => {
     const terms = squash(query).split(" ").filter(Boolean);
     return rows
       .filter((r) => product === "all" || r.ad.product === product)
+      .filter((r) => !of || only === everything || of(r) === only)
       .filter((r) => {
         const hay = squash([r.ad.name, productLabel(r.ad), r.ad.publisherName, r.words].join(" "));
         return terms.every((t) => hay.includes(t));
       })
       .sort(by);
-  }, [rows, query, product, by]);
+  }, [rows, query, product, by, of, only, everything]);
 
   if (!rows.length) return empty;
   const shown = found.slice(0, pages * PAGE);
   const clear = () => {
     setQuery("");
     setProduct("all");
+    setOnly(everything);
   };
 
   return (
@@ -70,6 +75,7 @@ export function AdTable({ rows, columns, first, sorts, empty }: { rows: TableRow
           <Search className="cp-i" aria-hidden />
           <input className="cp-input" type="search" placeholder="Search ads" aria-label="Search ads" value={query} onChange={(e) => setQuery(e.target.value)} />
         </label>
+        {filter && <Dropdown label={filter.label} value={only!} onPick={setOnly} options={filter.options} />}
         <Dropdown label="Product" value={product} onPick={setProduct} options={[["all", "All products"], ...PRODUCTS]} />
         <Dropdown label="Sort by" value={sort} onPick={setSort} options={Object.entries(sorts).map(([k, s]) => [k, s.label])} end />
       </div>
@@ -149,7 +155,7 @@ export function AdTable({ rows, columns, first, sorts, empty }: { rows: TableRow
           </div>
         </>
       ) : (
-        <Empty title="No ads match" text="Try fewer words, or look at all products.">
+        <Empty title="No ads match" text="Try fewer words, or show everything.">
           <button type="button" className="cp-btn" onClick={clear}>
             Clear search
           </button>

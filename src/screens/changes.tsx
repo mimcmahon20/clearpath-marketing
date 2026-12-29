@@ -92,7 +92,7 @@ export function Changes() {
       }
     >
       <Shortcuts list={decision.shortcuts} />
-      <RejectDialog ad={open ? ad : undefined} decision={decision} />
+      <RejectDialog data={data} ad={open ? ad : undefined} decision={decision} />
       <div className="app-top">
         <div>
           <h1 className="title">{ad.name}</h1>

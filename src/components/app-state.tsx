@@ -18,6 +18,8 @@ export interface UndoToast {
   undo: () => void;
   /** The ad whose decision waits for this message to end. Skips have none. */
   adId?: string;
+  /** When its time runs out. */
+  until: number;
 }
 export interface Note {
   id: number;
@@ -30,10 +32,13 @@ interface AppState {
   kept: boolean;
   /** Moves on by itself, so "In 7 days" and undo times stay true on a page left open. */
   now: number;
+  /** The latest action that can be taken back. The ones before it wait underneath and come up next. */
   undo: UndoToast | null;
   notes: Note[];
-  offerUndo(toast: Omit<UndoToast, "id">): void;
+  offerUndo(toast: Omit<UndoToast, "id" | "until">): void;
+  /** Puts away the message on screen. An earlier one that still has time comes back. */
   clearUndo(): void;
+  retimeUndo(id: number, until: number): void;
   clearMessages(): void;
   say(text: string, mail?: boolean): void;
   dismiss(id: number): void;
@@ -46,7 +51,8 @@ let ids = 0;
 export function AppStateProvider({ children }: { children: ReactNode }) {
   const { data, kept } = useSyncExternalStore(store.subscribe, store.getSnapshot, store.getServerSnapshot);
   const [now, setNow] = useState(() => Date.now());
-  const [undo, setUndo] = useState<UndoToast | null>(null);
+  const [undos, setUndos] = useState<UndoToast[]>([]);
+  const undo = undos.at(-1) ?? null;
   const [notes, setNotes] = useState<Note[]>([]);
 
   const dismiss = useCallback((id: number) => setNotes((all) => all.filter((n) => n.id !== id)), []);
@@ -55,9 +61,16 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     // A new note takes the place of the last one. Emails stay until they have had their time.
     setNotes((all) => [...all.filter((n) => n.mail).slice(-2), { id, text, mail }]);
   }, []);
-  const clearUndo = useCallback(() => setUndo(null), []);
-  const clearMessages = useCallback(() => (setUndo(null), setNotes([])), []);
-  const offerUndo = useCallback((toast: Omit<UndoToast, "id">) => setUndo({ ...toast, id: ++ids }), []);
+  const clearUndo = useCallback(() => {
+    const at = Date.now();
+    setUndos((all) => all.slice(0, -1).filter((u) => u.until > at));
+  }, []);
+  const clearMessages = useCallback(() => (setUndos([]), setNotes([])), []);
+  const offerUndo = useCallback((toast: Omit<UndoToast, "id" | "until">) => {
+    const next = { ...toast, id: ++ids, until: Date.now() + DECISION_MS };
+    setUndos((all) => [...all, next]);
+  }, []);
+  const retimeUndo = useCallback((id: number, until: number) => setUndos((all) => all.map((u) => (u.id === id ? { ...u, until } : u))), []);
 
   useEffect(() => {
     const t = setInterval(() => setNow(Date.now()), 30_000);
@@ -75,7 +88,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       () => {
         for (const ad of finalizeDue()) {
           say(`[Mocked] Email sent to ${MARKETER_EMAIL}`, true);
-          setUndo((u) => (u?.adId === ad.id ? null : u));
+          setUndos((all) => all.filter((u) => u.adId !== ad.id));
         }
         setNow(Date.now());
       },
@@ -85,8 +98,8 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   }, [next, say]);
 
   const value = useMemo(
-    () => ({ data, kept, now, undo, notes, offerUndo, clearUndo, clearMessages, say, dismiss }),
-    [data, kept, now, undo, notes, offerUndo, clearUndo, clearMessages, say, dismiss],
+    () => ({ data, kept, now, undo, notes, offerUndo, clearUndo, retimeUndo, clearMessages, say, dismiss }),
+    [data, kept, now, undo, notes, offerUndo, clearUndo, retimeUndo, clearMessages, say, dismiss],
   );
   return <Context.Provider value={value}>{children}</Context.Provider>;
 }
@@ -99,9 +112,12 @@ export function useApp(): AppState {
 
 /** Pauses the countdown while someone points at the message or has it focused, and carries on where it stopped. */
 export function usePausable(toast: UndoToast, onEnd: () => void) {
+  const { retimeUndo } = useApp();
+  // Less than the full time when this message was under a newer one.
+  const [start] = useState(() => Math.max(0, toast.until - Date.now()));
   const [held, setHeld] = useState(false);
   const reasons = useRef(new Set<string>());
-  const left = useRef(DECISION_MS);
+  const left = useRef(start);
   const since = useRef(0);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -114,16 +130,19 @@ export function usePausable(toast: UndoToast, onEnd: () => void) {
     timer.current = setTimeout(onEnd, left.current);
   }, [onEnd, stop]);
 
-  const { adId } = toast;
+  const { id, adId } = toast;
   useEffect(() => {
     const why = reasons.current;
     run();
     return () => {
       stop();
       // Another message took this one's place while it was held, so its time goes on without it.
-      if (why.size && adId) moveDeadline(adId, Date.now() + left.current);
+      if (!why.size) return;
+      const until = Date.now() + left.current;
+      retimeUndo(id, until);
+      if (adId) moveDeadline(adId, until);
     };
-  }, [run, stop, adId]);
+  }, [run, stop, id, adId, retimeUndo]);
 
   const hold = (reason: string, on: boolean) => {
     const was = reasons.current.size > 0;
@@ -137,10 +156,12 @@ export function usePausable(toast: UndoToast, onEnd: () => void) {
       // Far enough away to read calmly, close enough that a closed tab still lets the decision stand.
       if (toast.adId) moveDeadline(toast.adId, Date.now() + 10 * 60_000);
     } else {
-      if (toast.adId) moveDeadline(toast.adId, Date.now() + left.current);
+      const until = Date.now() + left.current;
+      retimeUndo(id, until);
+      if (adId) moveDeadline(adId, until);
       run();
     }
     setHeld(is);
   };
-  return { held, hold };
+  return { held, hold, start };
 }

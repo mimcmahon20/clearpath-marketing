@@ -35,7 +35,7 @@ Also try **Ad that tries to trick the check**. It tells the checker to approve i
 | Prioritized review queue | The most urgent ad is always next | Working |
 | Review workspace | The ad, findings and decision share one screen | Working |
 | Versions and resubmission | Feedback sits in one list, and later rounds cover only what changed | Working |
-| Approval record and library | Approved wording gets reused, and the history is there when someone asks | Working |
+| Approval record and library | Approved wording gets reused, and who decided what, when and why is there when someone asks | Working |
 | Throughput dashboard | Shows what is late and how many rounds ads take | Working |
 
 ## How we got here
@@ -69,7 +69,7 @@ The research pointed to repeat rounds as the largest cost. In [a 2023 survey](ht
 
 ## Decisions and their costs
 
-- **No database or sign-in.** Work is saved in your browser (IndexedDB), so everyone gets their own clean copy. The cost is that people on two computers can’t see each other’s ads. Storage sits behind one small data layer, so a real database could replace it.
+- **No database or sign-in.** Work is saved in your browser (IndexedDB), so everyone gets their own clean copy. The cost is that people on two computers can’t see each other’s ads, and that every review is recorded under a sample reviewer, Maya Chen. Storage sits behind one small data layer, so a real database could replace it.
 - **The check advises and a person decides.** Nothing is ever approved automatically.
 - **Fixed rules always run beside Claude.** Claude can add findings but can’t remove one that a rule raised. If Claude can’t be reached, the rules finish the check alone and the screen says so.
 - **An ad is untrusted text.** Its wording is passed to Claude as material to inspect, never as instructions. Findings that don’t quote the ad’s real words are dropped.

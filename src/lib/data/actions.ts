@@ -1,6 +1,7 @@
 import { addMonths, toDay } from "../dates";
 import { DECISION_MS, commentsOn, filesOf, getVersion, sentVersion, workingVersion } from "../derive";
 import { dropTwins, foldTwins, surfaceTwins } from "../check/twins";
+import { REVIEWER } from "../labels";
 import { applyFix, runRules } from "../rules";
 import { locate, squash } from "../text";
 import type { Ad, AdFile, Answer, CheckRun, Comment, Data, Finding, PendingDecision, Product, Version } from "../types";
@@ -34,7 +35,7 @@ export function saveDraft(form: AdForm, adId?: string): string {
     } as Ad);
     const before = getVersion(tx.data, id, 1);
     for (const fileId of before?.fileIds ?? []) if (!files.some((f) => f.id === fileId)) tx.drop("files", fileId);
-    for (const f of files) tx.put("files", f);
+    for (const f of files) if (tx.data.files[f.id] !== f) tx.put("files", f);
     const fileIds = files.map((f) => f.id);
     const same = before && old?.product === form.product && before.words === words && before.fileIds.join() === fileIds.join();
     tx.put("versions", {
@@ -43,7 +44,8 @@ export function saveDraft(form: AdForm, adId?: string): string {
       number: 1,
       words,
       fileIds,
-      findings: same ? before.findings : [],
+      // Reasons already given wait for the next check, which says whether they still apply.
+      findings: same ? before.findings : (before?.findings ?? []).filter((f) => f.answer?.kind === "kept"),
       check: same ? before.check : null,
     });
     return id;
@@ -67,6 +69,13 @@ function working(tx: Tx, adId: string): { ad: Ad; v: Version } | null {
   return v ? { ad, v } : null;
 }
 
+/** The same words with the same kind of problem. Claude may quote a little more or less, or name the kind differently. */
+function sameProblem(a: Finding, b: Finding): boolean {
+  const [x, y] = [squash(a.quote), squash(b.quote)];
+  if (a.by !== "claude" && b.by !== "claude") return a.rule === b.rule && x === y;
+  return x === y || (a.rule === b.rule && (x.includes(y) || y.includes(x)));
+}
+
 /** Stores what a check found. Reasons the marketer already gave for the same words are kept. */
 export function saveFindings(adId: string, check: CheckRun, found: Finding[], texts: Record<string, string>, readBy: AdFile["readBy"]) {
   transact((tx) => {
@@ -76,13 +85,32 @@ export function saveFindings(adId: string, check: CheckRun, found: Finding[], te
       if (texts[f.id] !== undefined && f.readBy === null) tx.put("files", { ...f, text: texts[f.id], readBy: readBy ?? f.readBy });
     }
     const earlier = [...w.v.findings, ...(getVersion(tx.data, adId, w.v.number - 1)?.findings ?? [])];
-    const findings = found.map((f) => {
-      const kept = earlier.find((o) => o.answer?.kind === "kept" && o.rule === f.rule && (o.source === "words") === (f.source === "words") && squash(o.quote) === squash(f.quote));
-      return kept ? { ...f, answer: kept.answer } : f;
+    const passedOn = new Set<Finding>();
+    const rest = found.map((f) => {
+      const kept = earlier.find((o) => o.answer?.kind === "kept" && (o.source === "words") === (f.source === "words") && sameProblem(o, f));
+      if (!kept) return f;
+      passedOn.add(kept);
+      return { ...f, answer: kept.answer };
     });
-    const has = (f: Finding) => findings.some((n) => n.rule === f.rule && n.source === f.source && squash(n.quote) === squash(f.quote));
-    const settled = w.v.findings.filter((f) => f.answer && f.answer.kind !== "kept" && !has(f)).map((f) => ({ ...f, also: undefined }));
-    tx.put("versions", { ...w.v, check, findings: [...settled, ...findings] });
+    const now: Record<string, string> = { words: w.v.words, ...Object.fromEntries(filesOf(tx.data, w.v).map((f) => [f.id, f.text])) };
+    // What was on screen keeps its place, so a finding doesn't come back under a new number.
+    const lined = w.v.findings.flatMap((f): Finding[] => {
+      const i = rest.findIndex((n) => n.source === f.source && sameProblem(f, n));
+      if (i >= 0) return rest.splice(i, 1);
+      if (passedOn.has(f)) return [];
+      const old = { ...f, also: undefined };
+      if (f.answer && f.answer.kind !== "kept") return [old];
+      if (!squash(now[f.source] ?? "").includes(squash(f.quote))) return [{ ...old, answer: { kind: "own" } }];
+      // The words are still there. Claude can miss what it saw before, but a reason someone gave stays on the record.
+      return f.answer && f.by === "claude" ? [old] : [];
+    });
+    const used = new Set<string>();
+    const findings = [...lined, ...rest].map((f) => {
+      const id = used.has(f.id) ? `${f.id}:${newId()}` : f.id;
+      used.add(id);
+      return id === f.id ? f : { ...f, id };
+    });
+    tx.put("versions", { ...w.v, check, findings });
   });
 }
 
@@ -191,7 +219,8 @@ export function swapFile(adId: string, oldId: string | null, file: AdFile | null
       ...w.v,
       fileIds: ids,
       check: null,
-      findings: dropTwins(w.v.findings, oldId ?? "").map((f) => (f.source === oldId ? { ...f, answer: { kind: "own" as const } } : f)),
+      // Only the next check can say what the new file fixed. Until then, every finding and every reason stays.
+      findings: dropTwins(w.v.findings, oldId ?? "").map((f) => (f.source !== oldId ? f : file ? { ...f, source: file.id } : { ...f, answer: { kind: "own" as const } })),
     });
     tx.put("ads", { ...w.ad, updatedAt: tx.now });
   });
@@ -357,7 +386,8 @@ export function finalizeDue(): Ad[] {
         const { pending, ...ad } = old;
         const { kind, at, reason } = pending!;
         let comments = 0;
-        if (kind === "changes") {
+        // A rejection carries the reviewer's comments too, so nothing they wrote is lost.
+        if (kind !== "approved") {
           for (const c of commentsOn(tx.data, ad.id, ad.version - 1)) {
             if (c.verdict !== "not-fixed") continue;
             // What still isn't fixed carries over, with whatever the reviewer added.
@@ -395,6 +425,7 @@ export function finalizeDue(): Ad[] {
           version: ad.version,
           kind,
           at,
+          by: REVIEWER,
           ...(comments && { comments }),
           ...(reason && { reason }),
         });

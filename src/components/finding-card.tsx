@@ -47,6 +47,10 @@ function Open({ adId, finding, n, product, text, others, file, busy, tourReason 
     setMode(next);
     setError("");
   };
+  const replace = (next: AdFile) => {
+    to("asking");
+    swapFile(adId, finding.source, next);
+  };
   const take = () => {
     if (after === null) {
       const missing = fix!.fields.filter((f) => !values[f]?.trim()).length;
@@ -113,8 +117,8 @@ function Open({ adId, finding, n, product, text, others, file, busy, tourReason 
           </div>
         ) : mode === "replacing" ? (
           <>
-            <FileDrop text="Drop the new file here, or" onAdd={([f]) => swapFile(adId, finding.source, f)} />
-            <FixedImage file={file} onUse={(f) => swapFile(adId, finding.source, f)} />
+            <FileDrop text="Drop the new file here, or" onAdd={([f]) => replace(f)} />
+            <FixedImage file={file} onUse={replace} />
             <div>
               <button type="button" className="cp-btn cp-btn-quiet" onClick={() => to("asking")}>
                 Cancel
@@ -156,7 +160,8 @@ function Answered({ adId, finding, n, text, file, busy }: Props) {
   const answer = finding.answer!;
   const kept = answer.kind === "kept";
   const Icon = kept ? Flag : Check;
-  const swapped = finding.source !== "words" && !file;
+  // Nothing to take back: the words are gone from the file.
+  const swapped = finding.source !== "words" && answer.kind === "own";
   return (
     <details className="cp-finding">
       <summary>
@@ -197,7 +202,7 @@ function Answered({ adId, finding, n, text, file, busy }: Props) {
             </div>
             <div>
               <h3>Your ad now</h3>
-              {swapped ? <p>You added a new file in its place.</p> : <p className="cp-quote app-lines">{text}</p>}
+              {swapped ? <p>{file ? "These words are gone from the file." : "You took this file out."}</p> : <p className="cp-quote app-lines">{text}</p>}
             </div>
           </div>
         )}

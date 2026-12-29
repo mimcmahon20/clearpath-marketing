@@ -427,8 +427,8 @@ function EndCard({ side, box }: { side: TourSide; box: React.RefObject<HTMLEleme
         <b className="cp-muted">Also worth a look</b>
         <Link href={reviewer ? "/review/library" : "/marketer/library"} onClick={endTour}>
           <BookOpenText className="cp-i" aria-hidden />
-          <b>Approved library</b>
-          <span className="cp-muted">{reviewer ? "Every approved ad, with proof of who approved what and when" : "Reuse words that have already been approved"}</span>
+          <b>{reviewer ? "Past decisions" : "Approved library"}</b>
+          <span className="cp-muted">{reviewer ? "Every ad you decided on, with proof of who decided what and when" : "Reuse words that have already been approved"}</span>
         </Link>
         {reviewer ? (
           <>

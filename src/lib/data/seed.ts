@@ -1,4 +1,5 @@
 import { addDays, addMonths, DAY, HOUR, toDay } from "../dates";
+import { COLLEAGUE, REVIEWER } from "../labels";
 import { runRules } from "../rules";
 import type { Ad, AdEvent, AdFile, Answer, Comment, Data, Finding, Placement, Product, RuleId, Version } from "../types";
 import { versionId } from "../types";
@@ -74,7 +75,7 @@ interface Spec {
 }
 
 /** Goes up when the sample ads change, so browsers that hold the old ones get the new ones. */
-export const SAMPLES = 3;
+export const SAMPLES = 4;
 
 export const LISTING_ID = "listing";
 
@@ -409,6 +410,7 @@ export function build(spec: Spec, now: number): Rows {
       version: number,
       kind: r.rejected ? "rejected" : r.asks ? "changes" : "approved",
       at,
+      by: spec.product === "mortgage" ? COLLEAGUE : REVIEWER,
       ...(r.asks && { comments: r.asks.length }),
       ...(r.rejected && { reason: r.rejected }),
     });
