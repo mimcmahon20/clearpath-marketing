@@ -1,13 +1,14 @@
 import { addMonths, toDay } from "../dates";
-import { DECISION_MS, commentsOn, filesOf, getVersion, sentVersion, workingVersion } from "../derive";
+import { DECISION_MS, commentsOn, filesOf, getVersion, keptWarnings, sentVersion, workingVersion } from "../derive";
 import { dropTwins, foldTwins, surfaceTwins } from "../check/twins";
 import { REVIEWER } from "../labels";
+import { withBlanks } from "../partner";
 import { applyFix, runRules } from "../rules";
 import { locate, squash } from "../text";
 import type { Ad, AdFile, Answer, CheckRun, Comment, Data, Finding, PendingDecision, Product, Version } from "../types";
 import { versionId } from "../types";
 import { build, JANUARY_ID, listing, LISTING_ID, sampleFile, sampleSpec } from "./seed";
-import { transact, type Tx } from "./store";
+import { store, transact, type Tx } from "./store";
 
 export const newId = () => crypto.randomUUID().slice(0, 13);
 
@@ -272,9 +273,13 @@ const editComment = (id: string, patch: (c: Comment, tx: Tx) => Partial<Comment>
     if (c) tx.put("comments", { ...c, ...patch(c, tx) });
   });
 
-export const markFixed = (id: string, markedFixed: boolean) => editComment(id, () => ({ markedFixed }));
-export const replyTo = (id: string, text: string) =>
-  editComment(id, (c, tx) => ({ replies: [...c.replies, { at: tx.now, text: text.trim() }] }));
+export const markFixed = (id: string) => editComment(id, () => ({ markedFixed: true, kept: undefined }));
+/** The marketer disagrees with a comment. It counts as answered once there is a reason. */
+export const keepMine = (id: string, reason: string) => editComment(id, () => ({ markedFixed: false, kept: reason }));
+export const isAnswered = (c: Comment) => c.markedFixed || Boolean(c.kept?.trim());
+
+/** An expired ad that no longer runs needs nothing more from anyone. */
+export const markTakenDown = (adId: string) => transact((tx) => tx.put("ads", { ...tx.data.ads[adId], takenDownAt: tx.now }));
 
 /** Starts a new draft from an ad that was approved or rejected before. */
 export function copyToDraft(adId: string, renews: boolean): string {
@@ -312,7 +317,7 @@ export function openAd(adId: string) {
   });
 }
 
-export function addComment(adId: string, anchor: Comment["anchor"], text: string) {
+export function addComment(adId: string, anchor: Comment["anchor"], text: string, finding?: string) {
   transact((tx) => {
     const ad = tx.data.ads[adId];
     tx.put("comments", {
@@ -327,8 +332,19 @@ export function addComment(adId: string, anchor: Comment["anchor"], text: string
       replies: [],
       verdict: null,
       verdictNote: "",
+      ...(finding && { finding }),
     });
   });
+}
+
+/** Turns a warning the marketer kept into a comment on the same words. */
+export function askForFix(adId: string, f: Finding) {
+  const { ads } = store.getSnapshot().data!;
+  const words = f.source === "words" ? sentVersion(store.getSnapshot().data!, ads[adId])!.words : null;
+  const at = words && locate(words, f.quote);
+  const ask = !f.fix ? "Please fix this." : f.fix.after ? `Please change this to “${withBlanks(f.fix.after).trim().replace(/\.$/, "")}”.` : "Please take these words out.";
+  const where = at ? "" : `It says “${f.quote}”. `;
+  addComment(adId, at ? { kind: "words", quote: words.slice(at.start, at.end), start: at.start } : f.source === "words" ? { kind: "ad" } : { kind: "image" }, `${where}${ask} Why: ${f.why}`, f.id);
 }
 
 export const removeComment = (id: string) => transact((tx) => tx.drop("comments", id));
@@ -341,7 +357,8 @@ export function decisionState(data: Data, ad: Ad) {
   const earlier = ad.version > 1 ? commentsOn(data, ad.id, ad.version - 1) : [];
   const unmarked = earlier.filter((c) => !c.verdict).length;
   const notFixed = earlier.filter((c) => c.verdict === "not-fixed").length;
-  return { mine, earlier, unmarked, notFixed, canApprove: !unmarked && !notFixed, canAsk: mine.length + notFixed > 0 };
+  const warnings = keptWarnings(sentVersion(data, ad));
+  return { mine, earlier, unmarked, notFixed, /** Approving over these takes a reason. */ warnings, canApprove: !unmarked && !notFixed, canAsk: mine.length + notFixed > 0 };
 }
 
 export function decide(adId: string, kind: PendingDecision["kind"], reason?: string): boolean {
@@ -349,7 +366,7 @@ export function decide(adId: string, kind: PendingDecision["kind"], reason?: str
     const ad = tx.data.ads[adId];
     if (ad?.status !== "waiting" || ad.pending) return false;
     const can = decisionState(tx.data, ad);
-    if (kind === "approved" && !can.canApprove) return false;
+    if (kind === "approved" && (!can.canApprove || (can.warnings.length && !reason?.trim()))) return false;
     if (kind === "changes" && !can.canAsk) return false;
     if (kind === "rejected" && !reason?.trim()) return false;
     tx.put("ads", { ...ad, pending: { kind, at: tx.now, finalizeAt: tx.now + DECISION_MS, ...(reason && { reason: reason.trim() }) } });
@@ -401,6 +418,7 @@ export function finalizeDue(): Ad[] {
               text: c.verdictNote.trim() || c.text,
               draft: false,
               markedFixed: false,
+              kept: undefined,
               replies: [],
               verdict: null,
               verdictNote: "",

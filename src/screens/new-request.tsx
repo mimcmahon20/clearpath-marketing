@@ -1,6 +1,6 @@
 "use client";
 
-import { FileText } from "lucide-react";
+import { Clock, FileText } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
@@ -14,8 +14,8 @@ import { Shell } from "@/components/shell";
 import { Shortcuts } from "@/components/shortcuts";
 import { MAX_FILES, MAX_WORDS } from "@/lib/check/shared";
 import { deleteDraft, saveDraft, sampleForm, saveTourAd, type AdForm, type SampleKind } from "@/lib/data/actions";
-import { addDays, toDay } from "@/lib/dates";
-import { filesOf, getVersion } from "@/lib/derive";
+import { addDays, daysUntil, toDay } from "@/lib/dates";
+import { filesOf, getVersion, URGENT_DAYS, usualDays } from "@/lib/derive";
 import { PLACEMENTS, PRODUCTS, PUBLISHERS } from "@/lib/labels";
 import type { Data } from "@/lib/types";
 
@@ -81,6 +81,25 @@ function initial(data: Data, id: string | undefined, sample: SampleKind | null):
     return { name: name === NO_NAME ? "" : name, product, productOther, placement, placementOther, publisherKind, publisherName, launchDate, words: v?.words ?? "", files: filesOf(data, v) };
   }
   return sample && ["mistakes", "clean", "trick", "tour"].includes(sample) ? sampleForm(sample, addDays(toDay(new Date()), sample === "tour" ? 7 : 14)) : BLANK;
+}
+
+/** Says so when a launch leaves less time than a review with changes usually takes. */
+function Tight({ data, day }: { data: Data; day: string }) {
+  const { now } = useApp();
+  const left = day ? daysUntil(day, now) : -1;
+  const usual = usualDays(data, now);
+  return (
+    <div role="status">
+      {left >= 0 && left < usual.withChanges && (
+        <p className="app-note is-tight">
+          <Clock className="cp-i" aria-hidden />
+          <span>
+            <b>That’s tight.</b> A review usually takes about {usual.round} {usual.round === 1 ? "day" : "days"}, and about {usual.withChanges} if changes are needed. You can still send it{left <= URGENT_DAYS ? ", and it goes to the front of the line" : ""}.
+          </span>
+        </p>
+      )}
+    </div>
+  );
 }
 
 function RequestForm({ data, id, sample, onMade }: { data: Data; id?: string; sample: SampleKind | null; onMade: (id: string) => void }) {
@@ -216,6 +235,7 @@ function RequestForm({ data, id, sample, onMade }: { data: Data; id?: string; sa
               <DatePicker labelledBy={launch} value={form.launchDate} onPick={(launchDate) => set({ launchDate })} invalid={!!err.launchDate} />
               {err.launchDate && <ErrorText>{err.launchDate}</ErrorText>}
             </div>
+            <Tight data={data} day={form.launchDate} />
           </section>
         </div>
         <div style={{ flex: "1 1 440px" }}>

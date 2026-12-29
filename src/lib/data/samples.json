@@ -585,6 +585,101 @@
       "ClearPath Financial. Equal Housing Lender."
     ]
   },
+  "alerts": {
+    "size": 66228,
+    "words": [
+      "Know when your card is used",
+      "ClearPath <hello@clearpath.example>",
+      "ClearPath",
+      "Know where your money goes",
+      "Turn on spending alerts, pick an amount, and we’ll text you when a purchase goes over it.",
+      "Set up alerts",
+      "ClearPath"
+    ]
+  },
+  "home-repair": {
+    "size": 100633,
+    "words": [
+      "ClearPath",
+      "Fix it before winter",
+      "For roofs, decks and drafty windows.",
+      "Check your rate",
+      "Loans are subject to credit approval. Terms apply."
+    ]
+  },
+  "down-payment-v1": {
+    "size": 134510,
+    "words": [
+      "homerateguide.example/down-payment",
+      "HomeRateGuide",
+      "Buying",
+      "Refinancing",
+      "Tools",
+      "Buyer’s guide",
+      "How much should you put down?",
+      "Put down less and move in sooner. Our guide walks you through it.",
+      "Read the guide",
+      "Ad from ClearPath. Equal Housing Lender."
+    ]
+  },
+  "down-payment": {
+    "size": 139441,
+    "words": [
+      "homerateguide.example/down-payment",
+      "HomeRateGuide",
+      "Buying",
+      "Refinancing",
+      "Tools",
+      "Buyer’s guide",
+      "How much should you put down?",
+      "A smaller down payment can mean paying more each month. Our guide shows both sides.",
+      "Read the guide",
+      "Ad from ClearPath. Equal Housing Lender."
+    ]
+  },
+  "gas-points": {
+    "size": 74093,
+    "words": [
+      "ClearPath",
+      "Points for the long way home",
+      "See the travel card",
+      "Cards are subject to credit approval. Terms apply."
+    ]
+  },
+  "loan-calculator-v1": {
+    "size": 71286,
+    "words": [
+      "clearpath.example/calculator",
+      "ClearPath",
+      "What would a loan cost you?",
+      "Move the slider, pick a term and see your exact rate. No surprises.",
+      "Try the calculator",
+      "Loans are subject to credit approval. Terms apply.",
+      "Your loan",
+      "$8,000",
+      "What’s it for?",
+      "Home project",
+      "Moving",
+      "Check my rate"
+    ]
+  },
+  "loan-calculator": {
+    "size": 74970,
+    "words": [
+      "clearpath.example/calculator",
+      "ClearPath",
+      "What would a loan cost you?",
+      "Move the slider, pick a term and see an estimate. Your own rate may be different.",
+      "Try the calculator",
+      "Loans are subject to credit approval. Terms apply.",
+      "Your loan",
+      "$8,000",
+      "What’s it for?",
+      "Home project",
+      "Moving",
+      "Check my rate"
+    ]
+  },
   "solar": {
     "size": 111174,
     "words": [

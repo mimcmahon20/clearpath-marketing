@@ -33,10 +33,10 @@ Also try **Ad that tries to trick the check**. It tells the checker to approve i
 | Guided submission | Reviewers stop chasing missing details | Working |
 | Automatic check | Common mistakes are fixed before a person looks | Working |
 | Prioritized review queue | The most urgent ad is always next | Working |
-| Review workspace | The ad, findings and decision share one screen | Working |
-| Versions and resubmission | Feedback sits in one list, and later rounds cover only what changed | Working |
+| Review workspace | The ad, the check’s warnings with their suggested rewrites, and the decision share one screen. Approving over a warning takes a reason | Working |
+| Versions and resubmission | Feedback sits in one list, and later rounds cover only what changed. Marketers can disagree with a reason, and pass a partner’s feedback on as a ready message | Working |
 | Approval record and library | Approved wording gets reused, and who decided what, when and why is there when someone asks | Working |
-| Throughput dashboard | Shows what is late and how many rounds ads take | Working |
+| Throughput dashboard | Shows whether reviews are getting faster, what is late and which approvals are running out | Working |
 
 ## How we got here
 

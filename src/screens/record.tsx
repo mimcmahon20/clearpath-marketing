@@ -107,7 +107,7 @@ export function Record() {
               )}
               {decided.reason && (
                 <div>
-                  <dt className="app-with-icon"><MessageSquareText className="cp-i" aria-hidden />Reason</dt>
+                  <dt className="app-with-icon"><MessageSquareText className="cp-i" aria-hidden />{ad.status === "approved" ? "Why it’s OK to run" : "Reason"}</dt>
                   <dd>{decided.reason}</dd>
                 </div>
               )}
@@ -164,7 +164,12 @@ function Asked({ data, ad }: { data: Data; ad: Ad }) {
                   <b>Marketer:</b> {x.text}
                 </p>
               ))}
-              {c.verdict && <p className="cp-small cp-muted">{c.verdict === "fixed" ? "Reviewer marked it fixed" : "Reviewer marked it not fixed"}</p>}
+              {c.kept && (
+                <p>
+                  <b>Marketer kept it:</b> {c.kept}
+                </p>
+              )}
+              {c.verdict && <p className="cp-small cp-muted">{c.kept ? (c.verdict === "fixed" ? "Reviewer accepted the reason" : "Reviewer still wanted a fix") : c.verdict === "fixed" ? "Reviewer marked it fixed" : "Reviewer marked it not fixed"}</p>}
             </div>
           ))}
         </div>

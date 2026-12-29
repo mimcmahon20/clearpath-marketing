@@ -24,3 +24,16 @@ export async function noSidewaysScroll(page: Page) {
   const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(over).toBeLessThanOrEqual(0);
 }
+
+/** Approves the open ad with a click or the key. With a warning still open, that takes a reason. */
+export async function approve(page: Page, how: "click" | "key" = "click") {
+  await expect(page.getByText("Your comments", { exact: true })).toBeVisible();
+  const warned = await page.getByText(/^The marketer kept \d/).count();
+  if (how === "key") await page.keyboard.press("a");
+  else await bar(page).getByRole("button", { name: "Approve" }).click();
+  if (!warned) return;
+  await expect(page.getByRole("dialog", { name: "Why is this OK to run?" })).toBeVisible();
+  await expect(page.getByLabel("Your reason")).toBeFocused();
+  await page.keyboard.type("A colleague checked this");
+  await page.keyboard.press("Control+Enter");
+}

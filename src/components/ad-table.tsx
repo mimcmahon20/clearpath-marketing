@@ -3,7 +3,8 @@
 import { Search, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState, type ReactNode } from "react";
-import { productLabel, PRODUCTS } from "@/lib/labels";
+import { productLabel, PRODUCTS, publisherLabel } from "@/lib/labels";
+import { partnerOf } from "@/lib/partner";
 import { squash } from "@/lib/text";
 import type { Ad, Product } from "@/lib/types";
 import { Dropdown } from "./dropdown";
@@ -37,11 +38,13 @@ export interface TableRow {
   versioned: boolean;
 }
 
-export function AdTable({ rows, columns, first, sorts, empty, filter }: { /** One more way to narrow the list. Its first option shows everything. */ filter?: { label: string; options: [string, string][]; of: (row: TableRow) => string }; rows: TableRow[]; columns: Column[]; first: string; sorts: Record<string, { label: string; by: (a: TableRow, b: TableRow) => number }>; empty: ReactNode }) {
+export function AdTable({ rows, columns, first, sorts, empty, filter, partners }: { /** Names the partner beside the product. */ partners?: boolean; /** One more way to narrow the list. Its first option shows everything. */ filter?: { label: string; options: [string, string][]; of: (row: TableRow) => string }; rows: TableRow[]; columns: Column[]; first: string; sorts: Record<string, { label: string; by: (a: TableRow, b: TableRow) => number }>; empty: ReactNode }) {
   const [query, setQuery] = useState("");
   const [product, setProduct] = useState<Product | "all">("all");
   const everything = filter?.options[0][0];
-  const [only, setOnly] = useState(everything);
+  const [picked, setOnly] = useState(everything);
+  // The last ad from a partner can leave the list while it is filtered.
+  const only = filter?.options.some(([value]) => value === picked) ? picked : everything;
   const [sort, setSort] = useState(Object.keys(sorts)[0]);
   const [pages, setPages] = useState(1);
   const [history, setHistory] = useState<Ad | null>(null);
@@ -54,7 +57,7 @@ export function AdTable({ rows, columns, first, sorts, empty, filter }: { /** On
       .filter((r) => product === "all" || r.ad.product === product)
       .filter((r) => !of || only === everything || of(r) === only)
       .filter((r) => {
-        const hay = squash([r.ad.name, productLabel(r.ad), r.ad.publisherName, r.words].join(" "));
+        const hay = squash([r.ad.name, productLabel(r.ad), publisherLabel(r.ad), r.words].join(" "));
         return terms.every((t) => hay.includes(t));
       })
       .sort(by);
@@ -109,6 +112,7 @@ export function AdTable({ rows, columns, first, sorts, empty, filter }: { /** On
                       </b>
                       <small>
                         <ProductName ad={ad} />
+                        {partners && partnerOf(ad) && <> · <span className="app-partner">{partnerOf(ad)}</span></>}
                         {versioned ? (
                           <>
                             {" · "}

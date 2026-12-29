@@ -75,7 +75,7 @@ interface Spec {
 }
 
 /** Goes up when the sample ads change, so browsers that hold the old ones get the new ones. */
-export const SAMPLES = 4;
+export const SAMPLES = 5;
 
 export const LISTING_ID = "listing";
 
@@ -251,13 +251,13 @@ const SPECS: Spec[] = [
     launch: -30,
     rounds: [
       {
-        sent: 40.3,
+        sent: 42.5,
         words: "Buying your first home? Start with what you can afford each month. Our guide covers saving up, making an offer and closing day, so you can skip the bank.",
         image: "first-home-v1",
-        decided: 39.1,
+        decided: 40.3,
         asks: [{ quote: "skip the bank", text: "Please don’t run down other lenders.", fixed: true }],
       },
-      { sent: 38.2, words: "Buying your first home? Start with what you can afford each month. Our guide covers saving up, making an offer and closing day.", image: "first-home", decided: 37.4 },
+      { sent: 39.3, words: "Buying your first home? Start with what you can afford each month. Our guide covers saving up, making an offer and closing day.", image: "first-home", decided: 37.3 },
     ],
   },
   {
@@ -328,12 +328,57 @@ const SPECS: Spec[] = [
   once("new-card-offer", "New card holder offer", "card", -18, 26.2, 24.1, "Get $150 back when you spend $500 in your first 90 days. We’ll add it to your account within two statements.", "new-card-offer", { placement: "email" }),
   once("budget-tips", "Budget tips newsletter", "other", -19, 27.5, 26.4, "Five small habits that make a budget stick. This month: name every account after what it’s for, and check in for ten minutes on Sundays.", "budget-tips", { placement: "email" }),
   once("closing-costs", "Closing costs explainer", "mortgage", -21, 28.6, 26.8, "What are closing costs, and who pays them? A plain guide to the fees on your closing papers, and which ones you can ask the seller to cover.", "closing-costs", { from: "HomeRateGuide" }),
-  once("dental", "Dental work loan page", "loan", -25, 33.2, 31.9, "Need dental work? Ask your dentist about a payment plan first. Then see if a personal loan fits your plans.", "dental"),
-  once("groceries-card", "Grocery rewards banner", "card", -28, 36.1, 34.7, "Earn 3% back on groceries. On up to $6,000 a year, and 1% after that.", "groceries-card", { placement: "paid" }),
-  once("downsizing", "Downsizing guide", "mortgage", -33, 41.2, 39.9, "Kids moved out? A smaller home can mean lower bills and less to clean. See what it could mean for you.", "downsizing"),
-  once("back-to-school", "Back to school loan email", "loan", -40, 48.3, 47, "New school year, new costs. Laptops, uniforms and a bigger backpack add up. See what a personal loan could cover.", "back-to-school", { placement: "email" }),
-  once("contactless", "Tap to pay card post", "card", -45, 53.4, 52.1, "Tap, pay and go. Every ClearPath card is contactless, and works on buses and trains in most big cities.", "contactless", { placement: "social" }),
-  once("rate-watch", "Rate watch newsletter", "mortgage", -50, 58.2, 56.6, "Rates moved this month. Here’s what that means for buyers, and three questions to ask before you lock yours in.", "rate-watch", { placement: "email" }),
+  once("dental", "Dental work loan page", "loan", -25, 33.8, 31.9, "Need dental work? Ask your dentist about a payment plan first. Then see if a personal loan fits your plans.", "dental"),
+  once("groceries-card", "Grocery rewards banner", "card", -28, 36.6, 34.7, "Earn 3% back on groceries. On up to $6,000 a year, and 1% after that.", "groceries-card", { placement: "paid" }),
+  once("downsizing", "Downsizing guide", "mortgage", -33, 42.1, 39.9, "Kids moved out? A smaller home can mean lower bills and less to clean. See what it could mean for you.", "downsizing"),
+  once("back-to-school", "Back to school loan email", "loan", -40, 49.2, 47, "New school year, new costs. Laptops, uniforms and a bigger backpack add up. See what a personal loan could cover.", "back-to-school", { placement: "email" }),
+  once("contactless", "Tap to pay card post", "card", -45, 54.5, 52.1, "Tap, pay and go. Every ClearPath card is contactless, and works on buses and trains in most big cities.", "contactless", { placement: "social" }),
+  once("rate-watch", "Rate watch newsletter", "mortgage", -50, 59.1, 56.6, "Rates moved this month. Here’s what that means for buyers, and three questions to ask before you lock yours in.", "rate-watch", { placement: "email" }),
+  // The month before the last 30 days, so the dashboard has something to compare with.
+  once("alerts", "Spending alerts email", "card", -38, 46.5, 44.2, "Know where your money goes. Turn on spending alerts, pick an amount, and we’ll text you when a purchase goes over it.", "alerts", { placement: "email" }),
+  {
+    id: "home-repair",
+    name: "Home repair listing",
+    product: "loan",
+    from: "BestLoanList",
+    launch: -46,
+    rounds: [
+      { sent: 56.6, decided: 54.1, words: "Leaky roof? ClearPath is the best lender for home repairs. Check your rate in minutes.", image: "home-repair", asks: [{ quote: "the best lender for home repairs", text: "We can’t prove “best.” Say what the loan could pay for instead.", fixed: true }] },
+      { sent: 52.7, decided: 50.4, words: "Leaky roof? A ClearPath personal loan could cover repairs from $1,000 to $25,000. Check your rate in minutes.", image: "home-repair" },
+    ],
+  },
+  {
+    id: "down-payment",
+    name: "Down payment guide",
+    product: "mortgage",
+    from: "HomeRateGuide",
+    launch: -40,
+    rounds: [
+      { sent: 50.5, decided: 48.2, words: "How much should you put down? Put down less and move in sooner. Our guide walks you through it.", image: "down-payment-v1", asks: [{ quote: "Put down less and move in sooner.", text: "This only tells the good side. Say what a smaller down payment costs later.", fixed: true }] },
+      { sent: 45.4, decided: 43.3, words: "How much should you put down? A smaller down payment can mean paying more each month. Our guide shows both sides.", image: "down-payment" },
+    ],
+  },
+  {
+    id: "gas-points",
+    name: "Gas points post",
+    product: "card",
+    placement: "social",
+    launch: -32,
+    rounds: [
+      { sent: 43.2, decided: 41.1, words: "Road trip coming up? Our travel card pays for your gas. Earn 2 points for every $1 at the pump.", image: "gas-points", asks: [{ quote: "pays for your gas", text: "It doesn’t pay for gas. Just say what people earn.", fixed: true }] },
+      { sent: 38.2, decided: 36.2, words: "Road trip coming up? Earn 2 points for every $1 you spend on gas with our travel card.", image: "gas-points" },
+    ],
+  },
+  {
+    id: "loan-calculator",
+    name: "Loan calculator page",
+    product: "loan",
+    launch: -27,
+    rounds: [
+      { sent: 35.6, decided: 33.6, words: "What would a loan cost you? Move the slider, pick a term and see your exact rate. No surprises.", image: "loan-calculator-v1", asks: [{ quote: "your exact rate", text: "The calculator only gives an estimate. Please say so.", fixed: true }] },
+      { sent: 32.6, decided: 30.8, words: "What would a loan cost you? Move the slider, pick a term and see an estimate. Your own rate may be different.", image: "loan-calculator" },
+    ],
+  },
   once("solar", "Solar panel loan page", "loan", -58, 66.4, 64.9, "Thinking about solar? Get two or three quotes, ask about tax credits, then see your options for paying for it.", "solar"),
 ];
 

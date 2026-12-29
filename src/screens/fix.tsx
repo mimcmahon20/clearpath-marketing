@@ -1,10 +1,11 @@
 "use client";
 
-import { Send } from "lucide-react";
+import { Info, Send } from "lucide-react";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { AdView, FilePicture, PartLabel, PartNote, partsOf, whatFile } from "@/components/ad-view";
 import { COMPLIANCE_EMAIL, useApp } from "@/components/app-state";
+import { CopyForPartner } from "@/components/copy-partner";
 import { FileDrop } from "@/components/file-drop";
 import { FixedImage } from "@/components/fixed-image";
 import { HistoryButton } from "@/components/history";
@@ -17,11 +18,12 @@ import { Shortcuts } from "@/components/shortcuts";
 import { useCheck } from "@/components/use-check";
 import { Where } from "@/components/verdicts";
 import { MAX_WORDS } from "@/lib/check/shared";
-import { markFixed, newId, readyToSend, replyTo, sendAd, setWords, startNextVersion, swapFile } from "@/lib/data/actions";
+import { isAnswered, keepMine, markFixed, newId, readyToSend, sendAd, setWords, startNextVersion, swapFile } from "@/lib/data/actions";
 import { store } from "@/lib/data/store";
-import { commentsOn, filesOf, getVersion, sameFile, sentVersion, workingVersion } from "@/lib/derive";
+import { commentsOn, filesOf, getVersion, sameFile, sameFiles, sentVersion, workingVersion } from "@/lib/derive";
+import { fromComment } from "@/lib/partner";
 import { cleanValue, paymentTerms } from "@/lib/rules";
-import { squash } from "@/lib/text";
+import { locate, sentenceAt, squash } from "@/lib/text";
 import type { AdFile, Comment } from "@/lib/types";
 
 export function FixScreen() {
@@ -52,8 +54,9 @@ export function FixScreen() {
   const files = filesOf(data, version);
   const before = filesOf(data, getVersion(data, id, version.number - 1));
   const comments = commentsOn(data, id, version.number - 1).filter((c) => !c.draft);
-  const fixed = comments.filter((c) => c.markedFixed).length;
-  const left = comments.length - fixed;
+  const total = comments.length;
+  const kept = comments.filter((c) => c.kept?.trim()).length;
+  const left = comments.filter((c) => !isAnswered(c)).length;
   const tooLong = version.words.length > MAX_WORDS;
   const ready = !left && !badNumbers && !busy && !tooLong && Boolean(version.words.trim() || files.length);
 
@@ -75,7 +78,16 @@ export function FixScreen() {
 
   const n = version.number;
   const parts = partsOf(ad, version.words, files);
-  const count = !comments.length ? "Ready to send" : left ? `${fixed} of ${comments.length} fixed. Fix ${fixed ? (left === 1 ? "the other one" : `the other ${left}`) : comments.length === 1 ? "it" : comments.length === 2 ? "both" : "them all"} to send.` : comments.length === 1 ? "Comment fixed" : comments.length === 2 ? "Both comments fixed" : `All ${comments.length} comments fixed`;
+  const rest = left < total ? (left === 1 ? "the other one" : `the other ${left}`) : total === 1 ? "it" : total === 2 ? "both" : "them all";
+  const count = !total ? "Ready to send" : left ? `${total - left} of ${total} answered. Answer ${rest} to send.` : kept ? `${total} of ${total} answered. You kept ${kept}.` : total === 1 ? "Comment fixed" : total === 2 ? "Both comments fixed" : `All ${total} comments fixed`;
+  const old = getVersion(data, id, n - 1)!;
+  // A fix leaves a trace: a new image, or different words where the reviewer pointed.
+  const looksSame = (c: Comment) => {
+    if (c.anchor.kind === "image") return sameFiles(before, files);
+    if (c.anchor.kind === "ad") return old.words === version.words && sameFiles(before, files);
+    const { start, end } = sentenceAt(old.words, c.anchor.start, c.anchor.start + c.anchor.quote.length);
+    return Boolean(locate(version.words, old.words.slice(start, end)));
+  };
 
   return (
     <Shell
@@ -178,9 +190,10 @@ export function FixScreen() {
           ) : (
             <section className="cp-card cp-stack" data-tour="asked">
               <h2 className="heading">What the reviewer asked for</h2>
+              <CopyForPartner ad={ad} points={comments.map(fromComment)} />
               <div>
                 {comments.map((c, i) => (
-                  <Asked key={c.id} comment={c} n={i + 1} words={version.words} busy={busy} onWords={(w) => setWords(id, w)} onBad={setBadNumbers} />
+                  <Asked key={c.id} comment={c} n={i + 1} words={version.words} same={looksSame(c)} busy={busy} onWords={(w) => setWords(id, w)} onBad={setBadNumbers} />
                 ))}
               </div>
             </section>
@@ -191,16 +204,11 @@ export function FixScreen() {
   );
 }
 
-function Asked({ comment, n, words, busy, onWords, onBad }: { comment: Comment; n: number; words: string; busy: boolean; onWords: (words: string) => void; onBad: (bad: boolean) => void }) {
-  const [reply, setReply] = useState<string | null>(null);
+function Asked({ comment, n, words, same, busy, onWords, onBad }: { comment: Comment; n: number; words: string; /** Nothing has changed where this comment points. */ same: boolean; busy: boolean; onWords: (words: string) => void; onBad: (bad: boolean) => void }) {
   const terms = useMemo(() => paymentTerms(words), [words]);
   // A comment on a payment gets the two numbers it needs, and they go straight into the ad.
   const onPayment = terms !== null && comment.anchor.kind === "words" && squash(comment.anchor.quote).includes(squash(terms.quote).replace(/^(just|only) /, ""));
-  const send = () => {
-    if (!reply?.trim()) return;
-    replyTo(comment.id, reply);
-    setReply(null);
-  };
+  const keeping = comment.kept !== undefined;
   return (
     <article className="cp-comment">
       <span className="cp-num">{n}</span>
@@ -212,29 +220,26 @@ function Asked({ comment, n, words, busy, onWords, onBad }: { comment: Comment; 
           <b>You:</b> {r.text}
         </p>
       ))}
-      <div className="cp-row app-fixed">
+      <div className="cp-choices" role="radiogroup" aria-label={`Your answer to comment ${n}`}>
         <label className="cp-choice">
-          <input type="checkbox" checked={comment.markedFixed} disabled={busy} onChange={(e) => markFixed(comment.id, e.target.checked)} />
+          <input type="radio" name={`answer-${comment.id}`} checked={comment.markedFixed} disabled={busy} onChange={() => markFixed(comment.id)} />
           <span data-t="I fixed this">I fixed this</span>
         </label>
-        {reply === null && (
-          <button type="button" className="cp-btn cp-btn-quiet" aria-label={`Reply to comment ${n}`} onClick={() => setReply("")}>
-            Reply
-          </button>
-        )}
+        <label className="cp-choice">
+          <input type="radio" name={`answer-${comment.id}`} checked={keeping} disabled={busy} onChange={() => keepMine(comment.id, "")} />
+          <span data-t="Keep mine and say why">Keep mine and say why</span>
+        </label>
       </div>
-      {reply !== null && (
-        <div className="cp-stack app-tight">
-          <Field label="Your reply">{(p) => <input {...p} className="cp-input" type="text" autoFocus maxLength={500} value={reply} onChange={(e) => setReply(e.target.value)} onKeyDown={(e) => e.key === "Enter" && !e.metaKey && !e.ctrlKey && send()} />}</Field>
-          <div className="cp-row">
-            <button type="button" className="cp-btn" onClick={send}>
-              Send reply
-            </button>
-            <button type="button" className="cp-btn cp-btn-quiet" onClick={() => setReply(null)}>
-              Cancel
-            </button>
-          </div>
-        </div>
+      {comment.markedFixed && same && (
+        <p className="app-with-icon app-same" role="status">
+          <Info className="cp-i" aria-hidden />
+          <span>{comment.anchor.kind === "image" ? "The image hasn’t changed yet." : comment.anchor.kind === "words" ? "These words haven’t changed yet." : "Your ad hasn’t changed yet."}</span>
+        </p>
+      )}
+      {keeping && (
+        <Field label="Why should it stay?" hint="The reviewer decides after reading this.">
+          {(p) => <textarea {...p} className="cp-input" rows={3} autoFocus={!comment.kept} disabled={busy} maxLength={500} value={comment.kept} onChange={(e) => keepMine(comment.id, e.target.value)} />}
+        </Field>
       )}
     </article>
   );

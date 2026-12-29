@@ -2,19 +2,22 @@
 
 import { Send } from "lucide-react";
 import Link from "next/link";
-import { shortDay } from "@/lib/dates";
+import { DAY, shortDay } from "@/lib/dates";
+import { usualDays } from "@/lib/derive";
 import type { Ad, Version } from "@/lib/types";
 import { useApp } from "./app-state";
 import { Lines } from "./history";
 
 /** What happens after an ad is sent, drawn like the version history. */
 export function NextSteps({ ad, version }: { ad: Ad; version: Version }) {
-  const { now } = useApp();
+  const { data, now } = useApp();
   const reading = Boolean(version.openedAt);
+  const due = version.sentAt! + (data ? usualDays(data, now).round : 2) * DAY;
+  const when = due > now ? `Usually by ${shortDay(due, now)}` : "Taking longer than usual";
   const steps = [
     { title: `Version ${ad.version} sent`, detail: shortDay(version.sentAt!, now), cls: "is-sent" },
     { title: ad.version > 1 ? "The same reviewer checks what changed" : "A reviewer reads your ad", detail: reading ? "They have it open" : "Waiting for a reviewer", cls: "is-here" },
-    { title: "They decide", detail: "Approve, ask for changes or reject", cls: "is-later" },
+    { title: "They decide", detail: `${when}. Approve, ask for changes or reject`, cls: "is-later" },
     { title: "We email you", detail: "As soon as they decide", cls: "is-later" },
   ];
   return (

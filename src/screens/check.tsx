@@ -1,15 +1,17 @@
 "use client";
 
-import { Check, ChevronDown, Info, Send } from "lucide-react";
+import { Info, Send } from "lucide-react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { AdView, FoundWords, type Mark } from "@/components/ad-view";
 import { COMPLIANCE_EMAIL, useApp } from "@/components/app-state";
+import { CopyForPartner } from "@/components/copy-partner";
 import { FindingCard } from "@/components/finding-card";
 import { HistoryButton } from "@/components/history";
 import { AdMeta } from "@/components/icons";
 import { ErrorText, MissingAd, Steps } from "@/components/parts";
+import { Passed } from "@/components/passed";
 import { NextSteps, SentBar } from "@/components/sent";
 import { Shell } from "@/components/shell";
 import { earnedTip, Key, Shortcuts } from "@/components/shortcuts";
@@ -18,6 +20,7 @@ import { useTourStep } from "@/lib/tour/state";
 import { MAX_WORDS } from "@/lib/check/shared";
 import { readyToSend, sendAd, setFileText, setWords } from "@/lib/data/actions";
 import { filesOf, sentVersion, workingVersion } from "@/lib/derive";
+import { fromFinding } from "@/lib/partner";
 import { passedChecks } from "@/lib/rules";
 import { TOUR_REASON } from "@/lib/tour/steps";
 import { locate } from "@/lib/text";
@@ -221,6 +224,7 @@ export function CheckScreen() {
                   </p>
                 </div>
               )}
+              {!busy && !touring && <CopyForPartner ad={ad} points={findings.filter((f) => !f.answer).map(fromFinding)} />}
               {findings.map((f, i) => (
                 <FindingCard
                   key={touring && !f.answer ? `${f.id}:tour` : f.id}
@@ -241,31 +245,5 @@ export function CheckScreen() {
         </div>
       </div>
     </Shell>
-  );
-}
-
-function Passed({ list, other }: { list: string[]; other: boolean }) {
-  if (!list.length) return null;
-  return (
-    <details className="cp-finding">
-      <summary>
-        <b>
-          {list.length} {other ? "other " : ""}
-          {list.length === 1 ? "check" : "checks"} passed
-        </b>
-        <ChevronDown className="cp-i" aria-hidden />
-      </summary>
-      {/* The list sits in its own box: lists have no padding of their own here. */}
-      <div className="cp-finding-body">
-        <ul className="cp-stack app-tight">
-          {list.map((text) => (
-            <li key={text} className="cp-status is-approved app-passed">
-              <Check className="cp-i" aria-hidden />
-              {text}
-            </li>
-          ))}
-        </ul>
-      </div>
-    </details>
   );
 }

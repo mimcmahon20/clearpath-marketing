@@ -1,6 +1,6 @@
 import { DAY, daysUntil, shortDay } from "./dates";
 import { ruleShort } from "./rules";
-import type { Ad, AdEvent, AdFile, Comment, Data, RuleId, Version } from "./types";
+import type { Ad, AdEvent, AdFile, Comment, Data, Finding, RuleId, Version } from "./types";
 import { versionId } from "./types";
 
 export const DECISION_MS = 10_000;
@@ -48,6 +48,9 @@ const SECOND_PRESS_MS = 1500;
 /** True for a moment after a decision, while the next ad has only just come up. Taking the decision back ends it. */
 export const justDecided = (data: Data, now: number) => Object.values(data.ads).some((ad) => ad.pending && now - ad.pending.at < SECOND_PRESS_MS);
 
+/** Warnings from the automatic check that the marketer left in the ad. */
+export const keptWarnings = (v: Version | undefined): Finding[] => v?.findings.filter((f) => f.answer?.kind === "kept") ?? [];
+
 export type Risk = "High" | "Medium" | "Low";
 
 export function riskOf(data: Data, ad: Ad): Risk {
@@ -75,8 +78,18 @@ export function byUrgency(data: Data, now: number) {
 }
 
 /** Statuses that wait on the marketer: finish it, or fix it. */
-export const NEEDS_MARKETER: readonly Ad["status"][] = ["draft", "changes"];
-export const needsMarketer = (data: Data) => Object.values(data.ads).filter((ad) => NEEDS_MARKETER.includes(ad.status));
+const NEEDS_MARKETER: readonly Ad["status"][] = ["draft", "changes"];
+
+/** Approvals that ran out or soon will, soonest first, until someone renews the ad or takes it down. */
+export function runningOut(data: Data, now: number): Ad[] {
+  const ads = Object.values(data.ads);
+  const renewed = new Set(ads.filter((ad) => ad.status !== "rejected").map((ad) => ad.renews));
+  return ads
+    .filter((ad) => ad.status === "approved" && !ad.takenDownAt && !renewed.has(ad.id) && standing(ad, now).tone)
+    .sort((a, b) => a.runsUntil!.localeCompare(b.runsUntil!));
+}
+
+export const needsMarketer = (data: Data, now: number): Ad[] => [...Object.values(data.ads).filter((ad) => NEEDS_MARKETER.includes(ad.status)), ...runningOut(data, now)];
 
 /** Ads that need a decision, most urgent first. One the reviewer just decided is already gone. */
 export function waitingAds(data: Data, now: number): Ad[] {
@@ -110,8 +123,10 @@ export function whyShown(data: Data, ad: Ad, place: "first" | "next" | "picked",
   ].filter(Boolean);
   if (data.settings.skipped.includes(ad.id) && place !== "picked") return "You skipped this one earlier.";
   if (ad.version > 1) {
-    const asked = commentsOn(data, ad.id, ad.version - 1).length;
-    return `You asked for ${asked} ${asked === 1 ? "change" : "changes"} last time. ${whatIsNew(data, ad)}`;
+    const comments = commentsOn(data, ad.id, ad.version - 1);
+    const asked = comments.length;
+    const kept = comments.filter((c) => c.kept).length;
+    return `You asked for ${asked} ${asked === 1 ? "change" : "changes"} last time. ${kept === asked && kept ? "The marketer kept their words and gave a reason." : `${whatIsNew(data, ad)}${kept ? ` The marketer kept ${kept} and gave a reason.` : ""}`}`;
   }
   if (place === "picked") return cap(`${inDays(n)}, ${risk.toLowerCase()} risk.`);
   if (reasons.length) return `Shown ${place} because ${reasons.join(" and ")}.`;
@@ -141,6 +156,8 @@ export interface HistoryRow {
 function sentDetail(e: AdEvent, data: Data): string {
   if (e.version > 1) {
     const asked = commentsOn(data, e.adId, e.version - 1);
+    const kept = asked.filter((c) => c.kept).length;
+    if (kept) return kept === asked.length ? "Marketer kept their words and gave a reason" : `Marketer fixed ${asked.length - kept} and kept ${kept}`;
     if (asked.length) return asked.length === 1 ? "Comment marked fixed" : asked.length === 2 ? "Both comments marked fixed" : `All ${asked.length} comments marked fixed`;
   }
   const found = e.found ?? [];
@@ -189,53 +206,96 @@ export function standing(ad: Ad, now: number): Standing {
   return { text: "Can run", tone: "", canRun: true };
 }
 
-export interface Metrics {
+/** The numbers that are compared from one period to the next. */
+export interface Totals {
   decided: number;
   /** Average time from sent to decided, in days. */
   days: number | null;
+  /** Average time from first sent to approved, in days. */
+  daysToApproved: number | null;
   rounds: number | null;
+  finished: number;
+  /** Ads approved with no changes. */
+  passed: number;
   firstTime: number | null;
+}
+
+export interface Metrics extends Totals {
+  /** The same numbers for the period before this one. */
+  before: Totals;
+  /** Average days to a decision for each of the last weeks, oldest first. */
+  weeks: { from: number; days: number | null; decided: number }[];
   atRisk: Ad[];
-  waiting: { reviewer: number; inReview: number; marketer: number };
+  waiting: Record<"reviewer" | "inReview" | "marketer", { count: number; longest: number }>;
   problems: { rule: RuleId; label: string; count: number }[];
 }
 
 export const PERIOD_DAYS = 30;
+export const WEEKS = 8;
+
+const mean = (list: number[]) => (list.length ? list.reduce((a, b) => a + b, 0) / list.length : null);
+const sentAt = (data: Data, adId: string, version: number) => data.events[`${versionId(adId, version)}:sent`]?.at;
+
+/** Decisions made after `from`, up to and including `to`. */
+const decisionsIn = (data: Data, from: number, to: number) => Object.values(data.events).filter((e) => e.kind !== "sent" && e.at > from && e.at <= to);
+
+function daysTaken(data: Data, decisions: AdEvent[], since: "round" | "first"): number[] {
+  return decisions.flatMap((d) => {
+    const at = sentAt(data, d.adId, since === "round" ? d.version : 1);
+    return at === undefined ? [] : [(d.at - at) / DAY];
+  });
+}
+
+function totals(data: Data, from: number, to: number): Totals {
+  const decisions = decisionsIn(data, from, to);
+  const finished = decisions.filter((e) => e.kind !== "changes");
+  const approved = finished.filter((e) => e.kind === "approved");
+  const passed = approved.filter((e) => e.version === 1).length;
+  return {
+    decided: decisions.length,
+    days: mean(daysTaken(data, decisions, "round")),
+    daysToApproved: mean(daysTaken(data, approved, "first")),
+    rounds: mean(finished.map((e) => e.version)),
+    finished: finished.length,
+    passed,
+    firstTime: finished.length ? passed / finished.length : null,
+  };
+}
+
+/** Whole days a review usually takes, for one round and for ads that needed changes. */
+export function usualDays(data: Data, now: number): { round: number; withChanges: number } {
+  const decisions = decisionsIn(data, now - PERIOD_DAYS * DAY, now);
+  const round = Math.max(1, Math.ceil(mean(daysTaken(data, decisions, "round")) ?? 2));
+  const changed = decisions.filter((e) => e.kind === "approved" && e.version > 1);
+  return { round, withChanges: Math.max(round + 1, Math.ceil(mean(daysTaken(data, changed, "first")) ?? 5)) };
+}
 
 /** Everything on the dashboard, worked out from the log of what happened. */
 export function metrics(data: Data, now: number): Metrics {
   const since = now - PERIOD_DAYS * DAY;
-  const events = Object.values(data.events);
-  const recent = events.filter((e) => e.at >= since && e.at <= now);
-
-  const decisions = recent.filter((e) => e.kind !== "sent");
-  const times = decisions.flatMap((d) => {
-    const sent = data.events[`${versionId(d.adId, d.version)}:sent`];
-    return sent ? [d.at - sent.at] : [];
-  });
-  const mean = (list: number[]) => (list.length ? list.reduce((a, b) => a + b, 0) / list.length : null);
-
-  const finished = decisions.filter((e) => e.kind === "approved" || e.kind === "rejected");
-  const rounds = mean(finished.map((e) => e.version));
-  const passed = finished.filter((e) => e.kind === "approved" && e.version === 1).length;
 
   const counts = new Map<RuleId, number>();
-  for (const e of recent) for (const f of e.found ?? []) counts.set(f.rule, (counts.get(f.rule) ?? 0) + 1);
+  for (const e of Object.values(data.events)) if (e.at >= since && e.at <= now) for (const f of e.found ?? []) counts.set(f.rule, (counts.get(f.rule) ?? 0) + 1);
 
   const ads = Object.values(data.ads);
   const sent = ads.filter((a) => a.status === "waiting");
+  const wait = (list: Ad[], from: (ad: Ad) => number) => ({ count: list.length, longest: list.length ? now - Math.min(...list.map(from)) : 0 });
+  const sentTime = (ad: Ad) => sentVersion(data, ad)?.sentAt ?? ad.updatedAt;
   return {
-    decided: decisions.length,
-    days: times.length ? mean(times)! / DAY : null,
-    rounds,
-    firstTime: finished.length ? passed / finished.length : null,
+    ...totals(data, since, now),
+    before: totals(data, since - PERIOD_DAYS * DAY, since),
+    weeks: Array.from({ length: WEEKS }, (_, i) => {
+      const from = now - (WEEKS - i) * 7 * DAY;
+      const decisions = decisionsIn(data, from, from + 7 * DAY);
+      return { from, days: mean(daysTaken(data, decisions, "round")), decided: decisions.length };
+    }),
     atRisk: ads
       .filter((a) => (a.status === "waiting" || a.status === "changes") && daysUntil(a.launchDate, now) <= 7)
       .sort((a, b) => a.launchDate.localeCompare(b.launchDate)),
     waiting: {
-      reviewer: sent.filter((a) => !sentVersion(data, a)?.openedAt).length,
-      inReview: sent.filter((a) => sentVersion(data, a)?.openedAt).length,
-      marketer: ads.filter((a) => a.status === "changes").length,
+      reviewer: wait(sent.filter((a) => !sentVersion(data, a)?.openedAt), sentTime),
+      inReview: wait(sent.filter((a) => sentVersion(data, a)?.openedAt), sentTime),
+      marketer: wait(ads.filter((a) => a.status === "changes"), (a) => a.updatedAt),
     },
     problems: [...counts]
       .map(([rule, count]) => ({ rule, label: ruleShort(rule), count }))

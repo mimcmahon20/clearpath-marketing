@@ -1,10 +1,10 @@
 import { chromium, expect, test } from "@playwright/test";
-import { bar, checkAd, heading } from "./helpers";
+import { approve, bar, checkAd, heading } from "./helpers";
 
 const SECOND = "This is the next ad, so your second press did nothing.";
 
 test("a second press never decides the next ad", async ({ page }) => {
-  await page.goto("/review");
+  await page.goto("/review?ad=card-welcome");
   const left = page.locator(".app-count");
   const first = await heading(page).innerText();
   const before = Number(await left.innerText());
@@ -21,7 +21,7 @@ test("a second press never decides the next ad", async ({ page }) => {
   await expect(left).toHaveText(String(before - 1));
   // Once there has been time to see the ad, the key works again.
   await page.waitForTimeout(1600);
-  await page.keyboard.press("a");
+  await approve(page, "key");
   await expect(left).toHaveText(String(before - 2));
 });
 
@@ -30,10 +30,10 @@ test("undo reaches every decision that still has time", async ({ page }) => {
   const left = page.locator(".app-count");
   const first = await heading(page).innerText();
   const before = Number(await left.innerText());
-  await page.keyboard.press("a");
+  await approve(page, "key");
   await page.waitForTimeout(1600);
   const second = await heading(page).innerText();
-  await page.keyboard.press("a");
+  await approve(page, "key");
   await expect(page.getByText(`Approved ${second}`)).toBeVisible();
   await page.keyboard.press("z");
   await expect(heading(page)).toHaveText(second);

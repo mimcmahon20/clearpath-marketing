@@ -46,6 +46,8 @@ export interface Ad {
   rejectedReason?: string;
   /** Made by the guided tour, so only the fixed rules check it. */
   tour?: true;
+  /** When the marketer said this expired ad no longer runs. */
+  takenDownAt?: number;
   /** The approved ad this draft renews. */
   renews?: string;
 }
@@ -144,6 +146,10 @@ export interface Comment {
   draft: boolean;
   /** The marketer ticked "I fixed this". */
   markedFixed: boolean;
+  /** Why the marketer kept their words instead. Empty until they have typed a reason. */
+  kept?: string;
+  /** The automatic check's finding that the reviewer turned into this comment. */
+  finding?: string;
   replies: Reply[];
   verdict: "fixed" | "not-fixed" | null;
   verdictNote: string;

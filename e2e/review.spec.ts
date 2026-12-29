@@ -1,10 +1,10 @@
 import { expect, test } from "@playwright/test";
-import { bar, heading } from "./helpers";
+import { approve, heading } from "./helpers";
 
 test("a decision can be undone, and only then is it still open", async ({ page }) => {
   await page.goto("/review");
   const name = await heading(page).innerText();
-  await page.keyboard.press("a");
+  await approve(page, "key");
   await expect(page.getByText(`Approved ${name}`)).toBeVisible();
   await expect(heading(page)).not.toHaveText(name);
   await page.keyboard.press("z");
@@ -17,7 +17,7 @@ test("a decision can be undone, and only then is it still open", async ({ page }
 test("a decision stands when the tab is closed", async ({ context, page }) => {
   await page.goto("/review");
   const name = await heading(page).innerText();
-  await bar(page).getByRole("button", { name: "Approve" }).click();
+  await approve(page);
   await expect(page.getByText(`Approved ${name}`)).toBeVisible();
   await page.close();
   const next = await context.newPage();
@@ -28,7 +28,7 @@ test("a decision stands when the tab is closed", async ({ context, page }) => {
 
 test("the time to undo waits while someone points at the message", async ({ page }) => {
   await page.goto("/review");
-  await bar(page).getByRole("button", { name: "Approve" }).click();
+  await approve(page);
   await page.locator(".cp-toast").hover();
   await page.waitForTimeout(12_000);
   await expect(page.getByRole("button", { name: "Undo" })).toBeVisible();
@@ -58,7 +58,7 @@ test("each action is stamped on the ad, and nobody has to wait for it", async ({
     new MutationObserver((all) => all.forEach((m) => m.addedNodes.forEach((n) => n instanceof HTMLElement && n.classList.contains("app-stamp") && seen.push(n.innerText)))).observe(document.body, { childList: true });
   });
   const stamps = () => page.evaluate(() => (window as unknown as { stamps: string[] }).stamps);
-  await page.keyboard.press("a");
+  await approve(page, "key");
   await page.keyboard.press("s");
   await page.keyboard.press("x");
   await page.getByLabel("Your reason").fill("This offer has ended.");
@@ -75,7 +75,7 @@ test("with less motion asked for, there is no stamp", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/review");
   const name = await heading(page).innerText();
-  await page.keyboard.press("a");
+  await approve(page, "key");
   await expect(page.locator(".app-stamp")).toHaveCount(0);
   await expect(page.getByText(`Approved ${name}`)).toBeVisible();
   await expect(page.locator(".app-sheet")).toHaveCount(0);

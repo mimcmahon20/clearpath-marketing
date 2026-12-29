@@ -2,13 +2,15 @@
 
 import { RefreshCw } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { copyToDraft } from "@/lib/data/actions";
+import { copyToDraft, markTakenDown } from "@/lib/data/actions";
 import { shortDay } from "@/lib/dates";
-import { commentsOn, filesOf, sentVersion, standing } from "@/lib/derive";
+import { fromComment } from "@/lib/partner";
+import { commentsOn, decisionOn, filesOf, sentVersion, standing } from "@/lib/derive";
 import { publisherLabel } from "@/lib/labels";
 import type { Ad } from "@/lib/types";
 import { AdView } from "./ad-view";
 import { useApp } from "./app-state";
+import { CopyForPartner } from "./copy-partner";
 import { CopyWords } from "./copy-words";
 import { Dialog } from "./dialog";
 import { VersionHistory } from "./history";
@@ -25,7 +27,7 @@ export function ApprovalStatus({ ad }: { ad: Ad }) {
 
 /** The ad itself, opened from a list: picture, words, dates and history. */
 export function AdDialog({ ad, onClose, marketer }: { ad: Ad | null; onClose: () => void; marketer?: boolean }) {
-  const { data, now } = useApp();
+  const { data, now, say } = useApp();
   const router = useRouter();
   const version = data && ad ? sentVersion(data, ad) : undefined;
   if (!data || !ad || !version)
@@ -37,6 +39,7 @@ export function AdDialog({ ad, onClose, marketer }: { ad: Ad | null; onClose: ()
   const approved = ad.status === "approved";
   const state = approved ? standing(ad, now) : null;
   const comments = ad.status === "rejected" ? commentsOn(data, ad.id, ad.version).filter((c) => !c.draft) : [];
+  const why = approved ? decisionOn(data, ad)?.reason : undefined;
   const again = (renews: boolean) => router.push(`/marketer/new?ad=${copyToDraft(ad.id, renews)}`);
 
   return (
@@ -64,15 +67,34 @@ export function AdDialog({ ad, onClose, marketer }: { ad: Ad | null; onClose: ()
                 ))}
               </div>
             )}
+            {marketer && ad.rejectedReason && <CopyForPartner ad={ad} points={comments.map(fromComment)} rejected={ad.rejectedReason} />}
           </div>
+        )}
+        {why && (
+          <p>
+            <b>Why the reviewer approved it with a warning open:</b> {why}
+          </p>
         )}
         <AdView ad={ad} words={version.words} files={filesOf(data, version)} />
         {state && (state.canRun || marketer) && (
           <div className="cp-row">
-            {marketer && state.tone && (
+            {marketer && state.tone && !ad.takenDownAt && (
               <button type="button" className="cp-btn cp-btn-main" onClick={() => again(true)}>
                 <RefreshCw className="cp-i" aria-hidden />
                 Renew this ad
+              </button>
+            )}
+            {marketer && !state.canRun && !ad.takenDownAt && (
+              <button
+                type="button"
+                className="cp-btn"
+                onClick={() => {
+                  markTakenDown(ad.id);
+                  say(`Marked ${ad.name} as taken down`);
+                  onClose();
+                }}
+              >
+                It’s taken down
               </button>
             )}
             {state.canRun && version.words && <CopyWords words={version.words} main={!marketer || !state.tone} />}
