@@ -75,6 +75,7 @@ function Running({ tour, data }: { tour: TourAt; data: Data }) {
       const ad = store.getSnapshot().data!.ads[LISTING_ID];
       offerUndo({
         adId: LISTING_ID,
+        kind: "changes",
         text: `Asked for changes to ${ad.name}`,
         undo: () => {
           if (undoDecision(LISTING_ID)) router.replace(`/review?ad=${LISTING_ID}`, { scroll: false });

@@ -105,7 +105,7 @@ export function Changes() {
           </Link>
         </div>
       </div>
-      <div className="cp-compare">
+      <div className="cp-compare" data-stamp>
         {side(before, "Before", "before")}
         {side(after, "After", "after")}
       </div>

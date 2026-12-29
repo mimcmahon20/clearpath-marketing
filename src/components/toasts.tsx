@@ -4,6 +4,7 @@ import { Mail, Undo2, X } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { useTourStep } from "@/lib/tour/state";
 import { type Note, type UndoToast, useApp, usePausable } from "./app-state";
+import { DoneIcon } from "./decision-kinds";
 import { Key } from "./shortcuts";
 
 /** Sits just above the bottom bar on every page. */
@@ -39,9 +40,12 @@ function UndoMessage({ toast }: { toast: UndoToast }) {
       onFocus={() => hold("focus", true)}
       onBlur={() => hold("focus", false)}
     >
-      <span role="status">
-        {toast.text}
-        {toast.tip && <small>{toast.tip}</small>}
+      <span className="app-said">
+        <DoneIcon kind={toast.kind} />
+        <span role="status">
+          {toast.text}
+          {toast.tip && <small>{toast.tip}</small>}
+        </span>
       </span>
       <button
         type="button"
