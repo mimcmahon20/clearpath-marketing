@@ -384,8 +384,13 @@
 }
 .app-hello p {
   margin-top: 8px;
-  font-size: 20px;
+  font-size: 18px;
   line-height: 28px;
+  text-wrap: balance;
+}
+.app-hello h2 {
+  margin-top: var(--space-6);
+  font: 700 20px/28px var(--font-sans);
 }
 .app-warn {
   display: flex;
@@ -701,6 +706,20 @@ button.app-picture {
 .app-inline-diff {
   margin-top: var(--space-2);
 }
+.app-comments {
+  margin-top: var(--space-4);
+}
+.app-pictures {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+  align-items: start;
+}
+@media (max-width: 560px) {
+  .app-pictures {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
 .app-fixed {
   gap: 0 var(--space-4);
 }
@@ -943,7 +962,7 @@ p.app-with-icon > .cp-i {
   width: 30px;
   height: 30px;
 }
-.app-said {
+.app-toast .app-said {
   display: flex;
   align-items: center;
   gap: var(--space-3);

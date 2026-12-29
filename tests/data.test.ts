@@ -6,13 +6,13 @@ import { load, wipe } from "@/lib/data/db";
 import { fixedImage, LISTING_ID, refreshSamples, seed } from "@/lib/data/seed";
 import { resetEverything, store } from "@/lib/data/store";
 import { addDays, addMonths, DAY, toDay } from "@/lib/dates";
-import { commentsOn, history, metrics, reviewQueue, riskOf, sentVersion, standing, waitingAds, workingVersion } from "@/lib/derive";
+import { commentsOn, decisionOn, history, justDecided, metrics, reviewQueue, riskOf, sentVersion, standing, waitingAds, workingVersion } from "@/lib/derive";
 import { fillFix, runRules } from "@/lib/rules";
+import { REVIEWER } from "@/lib/labels";
 import { foldTwins } from "@/lib/check/twins";
 import { shownIn } from "@/lib/text";
 
 const data = () => store.getSnapshot().data!;
-const settle = () => new Promise((r) => setTimeout(r, 60));
 
 beforeAll(async () => {
   store.subscribe(() => {});
@@ -114,8 +114,7 @@ describe("sample ads", () => {
 
 it("saves to the browser and loads the same data", async () => {
   const id = send("See if you prequalify.");
-  await settle();
-  expect((await load())!.ads[id]).toEqual(data().ads[id]);
+  await vi.waitFor(async () => expect((await load())!.ads[id]).toEqual(data().ads[id]), 4000);
 });
 
 describe("the queue", () => {
@@ -149,6 +148,30 @@ describe("a decision", () => {
     expect(act.undoDecision(LISTING_ID)).toBe(true);
     expect(data().ads[LISTING_ID]).toEqual(before);
     expect(act.undoDecision(LISTING_ID)).toBe(false);
+  });
+
+  it("says who made it and when", () => {
+    act.decide(LISTING_ID, "approved");
+    finish(LISTING_ID);
+    expect(decisionOn(data(), data().ads[LISTING_ID])).toMatchObject({ kind: "approved", by: REVIEWER });
+    expect(history(data(), data().ads[LISTING_ID], Date.now()).at(-1)!.detail).toContain(`${REVIEWER} approved version 1`);
+    for (const e of Object.values(data().events)) if (e.kind !== "sent") expect(e.by, e.id).toBeTruthy();
+  });
+
+  it("sends the reviewer's comments along with a rejection", () => {
+    act.addComment(LISTING_ID, { kind: "ad" }, "Wrong logo");
+    act.decide(LISTING_ID, "rejected", "Can't run");
+    finish(LISTING_ID);
+    expect(commentsOn(data(), LISTING_ID, 1)).toMatchObject([{ text: "Wrong logo", draft: false }]);
+    expect(decisionOn(data(), data().ads[LISTING_ID])).toMatchObject({ kind: "rejected", reason: "Can't run", comments: 1 });
+  });
+
+  it("is only just made for a moment, or until it is taken back", () => {
+    act.decide(LISTING_ID, "approved");
+    const { at } = data().ads[LISTING_ID].pending!;
+    expect([justDecided(data(), at + 1400), justDecided(data(), at + 1600)]).toEqual([true, false]);
+    act.undoDecision(LISTING_ID);
+    expect(justDecided(data(), at)).toBe(false);
   });
 
   it("needs a comment to request changes and a reason to reject", () => {
@@ -230,13 +253,62 @@ describe("a problem in the words and in the picture of them", () => {
     act.reopenFinding(id, f.id);
     expect(v().findings.map((x) => [x.source, x.answer?.kind ?? "open"])).toEqual([["words", "open"]]);
     act.takeFix(id, f.id, f.fix!.after);
-    act.swapFile(id, "pic", act.sampleForm("tour", "2030-01-01").files[0]);
-    expect(v().findings.every((x) => x.answer)).toBe(true);
+    const file = act.sampleForm("tour", "2030-01-01").files[0];
+    act.swapFile(id, "pic", file);
+    // Nobody has looked at the new picture yet, so nothing is called fixed.
+    expect(v().findings.map((x) => x.answer?.kind ?? "open")).toEqual(["fixed", "open"]);
+    act.saveFindings(id, { key: "k2", at: 2, mode: "basic" }, [], {}, "browser");
+    expect(v().findings.map((x) => x.answer?.kind ?? "open")).toEqual(["fixed", "own"]);
   });
   it("says how much of the words a picture shows", () => {
     expect(shownIn(words, "ClearPath\nYou're pre-approved\nfor a loan\nApply today")).toBe("all");
     expect(shownIn("See if you prequalify. Pick an amount that suits you.", "Pick an amount\nthat suits you")).toBe("some");
     expect(shownIn(words, "Personal loans\nCheck your rate")).toBe("none");
+  });
+});
+
+describe("a new file for an ad with a kept warning", () => {
+  const line = "No impact to your credit score";
+  const start = (by: "rules" | "claude") => {
+    const pic = (id: string, text: string) => ({ ...act.sampleForm("tour", "2030-01-01").files[0], id, text });
+    const id = act.saveDraft({ ...act.sampleForm("mistakes", "2030-01-01"), files: [pic("one", line)], words: "Hello." });
+    const found = (source: string, quote = line) => ({ id: `${by}:${source}:0`, rule: "other" as const, severity: "medium" as const, source, quote, title: "T", why: "W", fix: null, by, answer: null });
+    const check = (n: number, list: ReturnType<typeof found>[]) => act.saveFindings(id, { key: `k${n}`, at: n, mode: "basic" }, list, {}, "browser");
+    check(1, [found("one")]);
+    act.answerFinding(id, `${by}:one:0`, { kind: "kept", reason: "It is a soft check" });
+    const answers = () => workingVersion(data(), data().ads[id])!.findings.map((f) => f.answer);
+    return { id, pic, found, check, answers };
+  };
+  const kept = { kind: "kept", reason: "It is a soft check" };
+
+  it.each(["rules", "claude"] as const)("keeps the reason while the same words are there (%s)", (by) => {
+    const { id, pic, found, check, answers } = start(by);
+    act.swapFile(id, "one", pic("two", `New. ${line}`));
+    expect(answers()).toEqual([kept]);
+    check(2, [found("two")]);
+    expect(answers()).toEqual([kept]);
+  });
+  it("keeps the reason when Claude quotes a little more, or misses it this time", () => {
+    const { id, pic, found, check, answers } = start("claude");
+    act.swapFile(id, "one", pic("two", `${line}!`));
+    check(2, [found("two", `${line}!`)]);
+    expect(answers()).toEqual([kept]);
+    check(3, []);
+    expect(answers()).toEqual([kept]);
+  });
+  it("says fixed only once the check finds the words gone", () => {
+    const { id, pic, check, answers } = start("claude");
+    act.swapFile(id, "one", pic("two", "Something else"));
+    expect(answers()).toEqual([kept]);
+    check(2, []);
+    expect(answers()).toEqual([{ kind: "own" }]);
+  });
+  it("keeps the reason when the file is changed on the form", () => {
+    const { id, pic, found, check, answers } = start("claude");
+    act.saveDraft({ ...act.sampleForm("mistakes", "2030-01-01"), files: [pic("two", line)], words: "Hello." }, id);
+    expect(act.readyToSend(workingVersion(data(), data().ads[id]))).toBe(false);
+    check(2, [found("two")]);
+    expect(answers()).toEqual([kept]);
   });
 });
 

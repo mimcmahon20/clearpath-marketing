@@ -2,8 +2,9 @@
 
 import { Check, Clock, History as HistoryIcon, Pencil, X } from "lucide-react";
 import { useState } from "react";
-import { getVersion, history, type HistoryRow } from "@/lib/derive";
-import type { Ad } from "@/lib/types";
+import { filesOf, getVersion, history, sameFiles, type HistoryRow } from "@/lib/derive";
+import type { Ad, Data, Version } from "@/lib/types";
+import { FilePicture } from "./ad-view";
 import { useApp } from "./app-state";
 import { Dialog } from "./dialog";
 import { BeforeAfter } from "./parts";
@@ -66,20 +67,36 @@ export function VersionHistory({ ad }: { ad: Ad }) {
                 <button type="button" className="app-link" aria-expanded={shown === r.compare} onClick={() => setShown(shown === r.compare ? null : r.compare!)}>
                   {shown === r.compare ? "Hide what changed" : "See what changed"}
                 </button>
-                {shown === r.compare &&
-                  (before.words === after.words ? (
-                    <p className="cp-muted">The words stayed the same.</p>
-                  ) : (
-                    <div className="app-inline-diff">
-                      <BeforeAfter before={before.words} after={after.words} labels={[`Version ${r.compare! - 1}`, `Version ${r.compare}`]} />
-                    </div>
-                  ))}
+                {shown === r.compare && <WhatChanged data={data} before={before} after={after} />}
               </>
             )}
           </li>
         );
       })}
     </ol>
+  );
+}
+
+/** The words and the pictures of two versions, wherever they differ. */
+function WhatChanged({ data, before, after }: { data: Data; before: Version; after: Version }) {
+  const pictures = [before, after].map((v) => ({ version: v, files: filesOf(data, v) }));
+  const swapped = !sameFiles(pictures[0].files, pictures[1].files);
+  const reworded = before.words !== after.words;
+  if (!swapped && !reworded) return <p className="cp-muted">Nothing changed. The words and files are the same.</p>;
+  return (
+    <div className="app-inline-diff cp-stack app-tight">
+      {reworded ? <BeforeAfter before={before.words} after={after.words} labels={[`Version ${before.number}`, `Version ${after.number}`]} /> : <p className="cp-muted">The words stayed the same. The image is new.</p>}
+      {swapped && (
+        <div className="app-pictures">
+          {pictures.map(({ version, files }) => (
+            <div key={version.id}>
+              <p className="cp-small cp-muted">Image in version {version.number}</p>
+              {files.length ? files.map((f) => <FilePicture key={f.id} file={f} />) : <p>No image</p>}
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
   );
 }
 

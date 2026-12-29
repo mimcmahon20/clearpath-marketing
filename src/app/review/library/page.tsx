@@ -1,5 +1,5 @@
-import { Library } from "@/screens/library";
+import { Decisions } from "@/screens/decisions";
 
 export default function Page() {
-  return <Library side="reviewer" />;
+  return <Decisions />;
 }

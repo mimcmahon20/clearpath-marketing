@@ -19,6 +19,7 @@ import { filesOf, getVersion } from "@/lib/derive";
 import { PLACEMENTS, PRODUCTS, PUBLISHERS } from "@/lib/labels";
 import type { Data } from "@/lib/types";
 
+const NO_NAME = "Ad with no name yet";
 const BLANK: AdForm = { name: "", product: null, productOther: "", placement: null, placementOther: "", publisherKind: null, publisherName: "", launchDate: "", words: "", files: [] };
 
 type Errors = Partial<Record<keyof AdForm, string>>;
@@ -46,6 +47,15 @@ export function NewRequest() {
   const id = params.get("ad") ?? undefined;
   const sample = params.get("sample") as SampleKind | null;
   const ad = id && data ? data.ads[id] : undefined;
+  // The first change to a new form saves it as a draft and puts the draft in the address. The form stays as it is.
+  const [made, setMade] = useState<{ id: string; key: string; there: boolean } | null>(null);
+  const [round, setRound] = useState(0);
+  if (made && !made.there && id === made.id) setMade({ ...made, there: true });
+  if (made?.there && id !== made.id) {
+    setMade(null);
+    setRound(round + 1);
+  }
+  const key = made?.key ?? `${id}/${sample}/${round}`;
   return (
     <>
       {data && id && ad?.status !== "draft" ? (
@@ -53,7 +63,7 @@ export function NewRequest() {
           <MissingAd back="/marketer" label="Go to my submissions" />
         </Shell>
       ) : data ? (
-        <RequestForm key={`${id}/${sample}`} data={data} id={id} sample={sample} />
+        <RequestForm key={key} data={data} id={id ?? made?.id} sample={sample} onMade={(id) => setMade({ id, key, there: false })} />
       ) : (
         <Shell side="marketer" title="New request">
           <Steps now={1} />
@@ -68,12 +78,12 @@ function initial(data: Data, id: string | undefined, sample: SampleKind | null):
   if (id) {
     const v = getVersion(data, id, 1);
     const { name, product, productOther, placement, placementOther, publisherKind, publisherName, launchDate } = data.ads[id];
-    return { name, product, productOther, placement, placementOther, publisherKind, publisherName, launchDate, words: v?.words ?? "", files: filesOf(data, v) };
+    return { name: name === NO_NAME ? "" : name, product, productOther, placement, placementOther, publisherKind, publisherName, launchDate, words: v?.words ?? "", files: filesOf(data, v) };
   }
   return sample && ["mistakes", "clean", "trick", "tour"].includes(sample) ? sampleForm(sample, addDays(toDay(new Date()), sample === "tour" ? 7 : 14)) : BLANK;
 }
 
-function RequestForm({ data, id, sample }: { data: Data; id?: string; sample: SampleKind | null }) {
+function RequestForm({ data, id, sample, onMade }: { data: Data; id?: string; sample: SampleKind | null; onMade: (id: string) => void }) {
   const router = useRouter();
   const { say } = useApp();
   const [form, setForm] = useState(() => initial(data, id, sample));
@@ -82,7 +92,6 @@ function RequestForm({ data, id, sample }: { data: Data; id?: string; sample: Sa
   const page = useRef<HTMLDivElement>(null);
   const jump = useRef(false);
 
-  const set = (patch: Partial<AdForm>) => setForm((f) => ({ ...f, ...patch }));
   const bad = problems(form);
   const err = tried ? bad : {};
   const renewing = id ? data.ads[id]?.renews : undefined;
@@ -97,9 +106,21 @@ function RequestForm({ data, id, sample }: { data: Data; id?: string; sample: Sa
   });
 
   const rulesOnly = sample === "tour" || Boolean(id && data.ads[id]?.tour);
-  const save = () => {
-    const done = { ...form, name: form.name.trim() || "Ad with no name yet", words: form.words.trim() };
+  const save = (now = form) => {
+    const done = { ...now, name: now.name.trim() || NO_NAME, words: now.words.trim() };
     return sample === "tour" && !id ? saveTourAd(done) : saveDraft(done, id);
+  };
+  // Every change is kept, so leaving the page or reloading it loses nothing. The tour's sample is filled in again instead.
+  const latest = useRef(form);
+  const set = (patch: Partial<AdForm>) => {
+    const next = { ...latest.current, ...patch };
+    latest.current = next;
+    setForm(next);
+    if (sample === "tour" && !id) return;
+    const saved = save(next);
+    if (id) return;
+    onMade(saved);
+    window.history.replaceState(null, "", `/marketer/new?ad=${saved}`);
   };
   const check = () => {
     setTried(true);
@@ -117,7 +138,7 @@ function RequestForm({ data, id, sample }: { data: Data; id?: string; sample: Sa
       bar={
         <>
           <div>
-            <b>Next: automatic check</b>
+            <b role="status">{id ? "Draft saved. Next: automatic check" : "Next: automatic check"}</b>
             <p className="cp-small cp-muted">{rulesOnly ? "For the tour, only our fixed rules read this ad." : "Your ad is sent to Anthropic’s Claude to be checked."}</p>
           </div>
           {id && (
@@ -225,7 +246,7 @@ function RequestForm({ data, id, sample }: { data: Data; id?: string; sample: Sa
               <FileDrop
                 room={MAX_FILES - form.files.length}
                 hint="Up to 3 files, 10 MB each. For a video, add its script or captions."
-                onAdd={(files) => setForm((f) => ({ ...f, files: [...f.files, ...files].slice(0, MAX_FILES) }))}
+                onAdd={(files) => set({ files: [...latest.current.files, ...files].slice(0, MAX_FILES) })}
               />
             )}
           </section>

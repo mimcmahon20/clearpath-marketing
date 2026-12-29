@@ -160,6 +160,8 @@ export interface AdEvent {
   at: number;
   comments?: number;
   reason?: string;
+  /** Who made this decision. */
+  by?: string;
   /** What the automatic check found when this version was sent, and what the marketer did about it. */
   found?: { rule: RuleId; kept: boolean }[];
 }

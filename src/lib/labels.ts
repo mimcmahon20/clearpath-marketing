@@ -1,5 +1,10 @@
 import type { Ad, Placement, Product, PublisherKind } from "./types";
 
+/** There is no sign-in, so whoever reviews here is this sample person. */
+export const REVIEWER = "Maya Chen";
+/** Their colleague, who decided some of the older sample ads. */
+export const COLLEAGUE = "Daniel Ortiz";
+
 export const PRODUCTS: [Product, string][] = [
   ["loan", "Personal loan"],
   ["card", "Credit card"],

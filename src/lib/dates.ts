@@ -46,6 +46,9 @@ export function longDay(value: string | number): string {
   return d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
 }
 
+/** "Dec 28, 2026, 4:12 PM", for a record that has to say exactly when. */
+export const longTime = (at: number) => new Date(at).toLocaleString("en-US", { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" });
+
 /** "Today", "Tomorrow", "In 7 days" or "2 days ago". */
 export function relativeDay(day: string, now: number): string {
   const n = daysUntil(day, now);

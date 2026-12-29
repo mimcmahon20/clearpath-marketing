@@ -4,6 +4,7 @@ import { Check, Flag, X } from "lucide-react";
 import { useState, type MouseEvent } from "react";
 import { decide, decisionState, undoDecision } from "@/lib/data/actions";
 import { store } from "@/lib/data/store";
+import { justDecided } from "@/lib/derive";
 import type { Ad, Data } from "@/lib/types";
 import { useApp } from "./app-state";
 import type { DoneKind } from "./decision-kinds";
@@ -32,19 +33,21 @@ interface Options {
 
 /** The three decisions, their keys, and the message with Undo that follows. */
 export function useDecision(ad: Ad | undefined, { before, onNothingToChange, onDecided, onUndo }: Options) {
-  const { offerUndo, undo, clearUndo } = useApp();
+  const { offerUndo, undo, clearUndo, say } = useApp();
   const [rejecting, setRejecting] = useState(false);
 
   const make = (kind: Kind, clicked: boolean, reason?: string) => {
     if (!ad) return;
-    if (kind === "changes") before?.();
+    // A second press of the same key or button must not decide the next ad. A rejection is typed first, so it can't slip.
+    if (kind !== "rejected" && justDecided(store.getSnapshot().data!, Date.now())) return say("This is the next ad, so your second press did nothing.");
+    if (kind !== "approved") before?.();
     const { data } = store.getSnapshot();
     const state = decisionState(data!, data!.ads[ad.id]);
     if (!decide(ad.id, kind, reason)) {
       if (kind === "changes" && !state.canAsk) onNothingToChange?.();
       return;
     }
-    const unsent = kind !== "changes" && state.mine.length > 0;
+    const unsent = kind === "approved" && state.mine.length > 0;
     const tip = clicked && earnedTip(kind) ? `Next time, press ${KEYS[kind]}` : undefined;
     offerUndo({
       adId: ad.id,
@@ -103,27 +106,29 @@ export function DecisionButtons({ data, ad, decision, strict }: { data: Data; ad
   );
 }
 
-export function RejectDialog({ ad, decision }: { ad: Ad | undefined; decision: Decision }) {
+export function RejectDialog({ data, ad, decision }: { data: Data; ad: Ad | undefined; decision: Decision }) {
+  const state = ad && decisionState(data, ad);
+  const comments = state ? state.mine.length + state.notFixed : 0;
   return (
     <Dialog open={Boolean(ad) && decision.rejecting} onClose={() => decision.setRejecting(false)} title="Why can’t this ad run?" sub={ad?.name}>
-      <RejectForm onReject={(reason, clicked) => decision.make("rejected", clicked, reason)} />
+      <RejectForm comments={comments} onReject={(reason, clicked) => decision.make("rejected", clicked, reason)} />
     </Dialog>
   );
 }
 
-function RejectForm({ onReject }: { onReject: (reason: string, clicked: boolean) => void }) {
+function RejectForm({ comments, onReject }: { comments: number; onReject: (reason: string, clicked: boolean) => void }) {
   const [reason, setReason] = useState("");
   const [tried, setTried] = useState(false);
   const send = (clicked: boolean) => (reason.trim() ? onReject(reason, clicked) : setTried(true));
   return (
     <div className="cp-stack">
-      <Field label="Your reason" hint="The marketer will see this." error={tried && !reason.trim() ? "Type a reason, so the marketer knows what to do." : undefined}>
+      <Field label="Your reason" hint={comments ? `The marketer will see this and your ${comments === 1 ? "comment" : `${comments} comments`}.` : "The marketer will see this."} error={tried && !reason.trim() ? "Type a reason, so the marketer knows what to do." : undefined}>
         {(p) => (
           <textarea
             {...p}
             className="cp-input"
             rows={3}
-            autoFocus
+            data-focus
             maxLength={500}
             value={reason}
             onChange={(e) => setReason(e.target.value)}

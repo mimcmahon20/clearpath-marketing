@@ -9,7 +9,11 @@ export function Dialog({ open, onClose, title, sub, full, children }: { open: bo
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    if (open && !el.open) el.showModal();
+    if (open && !el.open) {
+      el.showModal();
+      // The browser picks the first button, which is Close. A popup that asks for something starts there instead.
+      el.querySelector<HTMLElement>("[data-focus]")?.focus();
+    }
     if (!open && el.open) el.close();
   }, [open]);
   return (

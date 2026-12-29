@@ -19,12 +19,10 @@ import { Where } from "@/components/verdicts";
 import { MAX_WORDS } from "@/lib/check/shared";
 import { markFixed, newId, readyToSend, replyTo, sendAd, setWords, startNextVersion, swapFile } from "@/lib/data/actions";
 import { store } from "@/lib/data/store";
-import { commentsOn, filesOf, getVersion, sentVersion, workingVersion } from "@/lib/derive";
+import { commentsOn, filesOf, getVersion, sameFile, sentVersion, workingVersion } from "@/lib/derive";
 import { cleanValue, paymentTerms } from "@/lib/rules";
 import { squash } from "@/lib/text";
 import type { AdFile, Comment } from "@/lib/types";
-
-const sameFile = (a: AdFile, b: AdFile) => a.name === b.name && a.size === b.size && a.src === b.src;
 
 export function FixScreen() {
   const { id } = useParams<{ id: string }>();
