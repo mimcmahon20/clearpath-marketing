@@ -2,7 +2,7 @@
 
 import { RefreshCw } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { copyToDraft } from "@/lib/data/actions";
+import { copyToDraft, markTakenDown } from "@/lib/data/actions";
 import { shortDay } from "@/lib/dates";
 import { filesOf, sentVersion, standing } from "@/lib/derive";
 import { publisherLabel } from "@/lib/labels";
@@ -24,7 +24,7 @@ export function ApprovalStatus({ ad }: { ad: Ad }) {
 
 /** The ad itself, opened from a list: picture, words, dates and history. */
 export function AdDialog({ ad, onClose, marketer }: { ad: Ad | null; onClose: () => void; marketer?: boolean }) {
-  const { data, now } = useApp();
+  const { data, now, say } = useApp();
   const router = useRouter();
   const version = data && ad ? sentVersion(data, ad) : undefined;
   if (!data || !ad || !version)
@@ -56,10 +56,23 @@ export function AdDialog({ ad, onClose, marketer }: { ad: Ad | null; onClose: ()
         <AdView ad={ad} words={version.words} files={filesOf(data, version)} />
         {state && (state.canRun || marketer) && (
           <div className="cp-row">
-            {marketer && state.tone && (
+            {marketer && state.tone && !ad.takenDownAt && (
               <button type="button" className="cp-btn cp-btn-main" onClick={() => again(true)}>
                 <RefreshCw className="cp-i" aria-hidden />
                 Renew this ad
+              </button>
+            )}
+            {marketer && !state.canRun && !ad.takenDownAt && (
+              <button
+                type="button"
+                className="cp-btn"
+                onClick={() => {
+                  markTakenDown(ad.id);
+                  say(`Marked ${ad.name} as taken down`);
+                  onClose();
+                }}
+              >
+                It’s taken down
               </button>
             )}
             {state.canRun && version.words && <CopyWords words={version.words} main={!marketer || !state.tone} />}

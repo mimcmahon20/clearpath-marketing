@@ -46,6 +46,8 @@ export interface Ad {
   rejectedReason?: string;
   /** Made by the guided tour, so only the fixed rules check it. */
   tour?: true;
+  /** When the marketer said this expired ad no longer runs. */
+  takenDownAt?: number;
   /** The approved ad this draft renews. */
   renews?: string;
 }

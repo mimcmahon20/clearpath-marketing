@@ -3,7 +3,8 @@
 import { Search, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState, type ReactNode } from "react";
-import { productLabel, PRODUCTS } from "@/lib/labels";
+import { productLabel, PRODUCTS, publisherLabel } from "@/lib/labels";
+import { partnerOf } from "@/lib/partner";
 import { squash } from "@/lib/text";
 import type { Ad, Product } from "@/lib/types";
 import { Dropdown } from "./dropdown";
@@ -37,30 +38,36 @@ export interface TableRow {
   versioned: boolean;
 }
 
-export function AdTable({ rows, columns, first, sorts, empty }: { rows: TableRow[]; columns: Column[]; first: string; sorts: Record<string, { label: string; by: (a: TableRow, b: TableRow) => number }>; empty: ReactNode }) {
+export function AdTable({ rows, columns, first, sorts, empty, partners }: { /** Names the partner beside the product, and offers a filter for them. */ partners?: boolean; rows: TableRow[]; columns: Column[]; first: string; sorts: Record<string, { label: string; by: (a: TableRow, b: TableRow) => number }>; empty: ReactNode }) {
   const [query, setQuery] = useState("");
   const [product, setProduct] = useState<Product | "all">("all");
+  const [from, setFrom] = useState("");
   const [sort, setSort] = useState(Object.keys(sorts)[0]);
   const [pages, setPages] = useState(1);
   const [history, setHistory] = useState<Ad | null>(null);
 
   const by = (sorts[sort] ?? Object.values(sorts)[0]).by;
+  const names = useMemo(() => (partners ? [...new Set(rows.map((r) => partnerOf(r.ad) ?? "ClearPath"))].sort((a, b) => Number(b === "ClearPath") - Number(a === "ClearPath") || a.localeCompare(b)) : []), [rows, partners]);
+  // The last ad from a partner can leave the list while it is filtered.
+  const only = names.includes(from) ? from : "";
   const found = useMemo(() => {
     const terms = squash(query).split(" ").filter(Boolean);
     return rows
       .filter((r) => product === "all" || r.ad.product === product)
+      .filter((r) => !only || (partnerOf(r.ad) ?? "ClearPath") === only)
       .filter((r) => {
-        const hay = squash([r.ad.name, productLabel(r.ad), r.ad.publisherName, r.words].join(" "));
+        const hay = squash([r.ad.name, productLabel(r.ad), publisherLabel(r.ad), r.words].join(" "));
         return terms.every((t) => hay.includes(t));
       })
       .sort(by);
-  }, [rows, query, product, by]);
+  }, [rows, query, product, only, by]);
 
   if (!rows.length) return empty;
   const shown = found.slice(0, pages * PAGE);
   const clear = () => {
     setQuery("");
     setProduct("all");
+    setFrom("");
   };
 
   return (
@@ -71,6 +78,7 @@ export function AdTable({ rows, columns, first, sorts, empty }: { rows: TableRow
           <input className="cp-input" type="search" placeholder="Search ads" aria-label="Search ads" value={query} onChange={(e) => setQuery(e.target.value)} />
         </label>
         <Dropdown label="Product" value={product} onPick={setProduct} options={[["all", "All products"], ...PRODUCTS]} />
+        {names.length > 1 && <Dropdown label="From" value={only} onPick={setFrom} options={[["", "Everyone"], ...names.map((n): [string, string] => [n, n])]} />}
         <Dropdown label="Sort by" value={sort} onPick={setSort} options={Object.entries(sorts).map(([k, s]) => [k, s.label])} end />
       </div>
       {found.length ? (
@@ -103,6 +111,7 @@ export function AdTable({ rows, columns, first, sorts, empty }: { rows: TableRow
                       </b>
                       <small>
                         <ProductName ad={ad} />
+                        {partners && partnerOf(ad) && <> · <span className="app-partner">{partnerOf(ad)}</span></>}
                         {versioned ? (
                           <>
                             {" · "}
@@ -149,7 +158,7 @@ export function AdTable({ rows, columns, first, sorts, empty }: { rows: TableRow
           </div>
         </>
       ) : (
-        <Empty title="No ads match" text="Try fewer words, or look at all products.">
+        <Empty title="No ads match" text="Try fewer words, or clear the filters.">
           <button type="button" className="cp-btn" onClick={clear}>
             Clear search
           </button>

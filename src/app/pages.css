@@ -964,3 +964,66 @@ p.app-with-icon > .cp-i {
   width: 18px;
   height: 18px;
 }
+
+/* Dashboard: what a number was before, and the weekly bars */
+.cp .cp-stats .app-was {
+  font: 600 14px/20px var(--font-sans);
+  letter-spacing: 0;
+}
+.cp .cp-stats .app-was.is-approved {
+  color: var(--approved);
+}
+.cp .cp-stats .app-was.is-changes {
+  color: var(--changes);
+}
+.app-weeks {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: var(--space-2) var(--space-3);
+}
+.app-weeks li {
+  display: grid;
+  grid-template-rows: 24px 120px 40px;
+  justify-items: center;
+  align-items: end;
+  text-align: center;
+}
+.app-weeks b {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.app-weeks i {
+  width: 100%;
+  max-width: 64px;
+  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+  background: var(--action);
+}
+.app-weeks span {
+  align-self: start;
+  padding-top: var(--space-1);
+  font-size: 14px;
+  line-height: 18px;
+  color: var(--ink-muted);
+}
+.cp-bars small {
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--ink-muted);
+}
+.app-partner {
+  color: var(--ink);
+}
+.app-note.is-tight .cp-i {
+  color: var(--changes);
+}
+@media (max-width: 560px) {
+  .app-weeks {
+    column-gap: 6px;
+  }
+  .app-weeks li {
+    grid-template-rows: 24px 96px 40px;
+  }
+  .app-weeks span {
+    font-size: 13px;
+  }
+}

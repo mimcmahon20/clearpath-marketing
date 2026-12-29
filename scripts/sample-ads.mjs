@@ -106,6 +106,11 @@ export const ADS = {
   "back-to-school": email({ subject: "Ready for September?", photo: "colors", title: "New school year, new costs", text: "Laptops, uniforms and a bigger backpack add up. See what a personal loan could cover.", cta: "Check your rate", fine: LOAN }),
   contactless: split({ photo: "cup", tone: "sun", title: "Tap, pay and go", cta: "See our cards", fine: CARD }),
   "rate-watch": email({ subject: "Rate watch", photo: "brick", tone: "forest", title: "Rates moved this month", text: "Here’s what that means for buyers, and three questions to ask before you lock yours in.", cta: "Read more", fine: HOME }),
+  alerts: email({ subject: "Know when your card is used", tone: "cream", art: creditCard("navy", "transform:rotate(-8deg)"), title: "Know where your money goes", text: "Turn on spending alerts, pick an amount, and we’ll text you when a purchase goes over it.", cta: "Set up alerts" }),
+  "home-repair": tile({ photo: "deck", title: "Fix it before winter", text: "For roofs, decks and drafty windows." }),
+  ...versions("down-payment", ["Put down less and move in sooner. Our guide walks you through it.", "A smaller down payment can mean paying more each month. Our guide shows both sides."], (text) => guide({ path: "down-payment", photo: "cottage", kicker: "Buyer’s guide", title: "How much should you put down?", text, cta: "Read the guide" })),
+  "gas-points": cover({ photo: "road", side: "right", title: "Points for the long way home", cta: "See the travel card", fine: CARD }),
+  ...versions("loan-calculator", ["Move the slider, pick a term and see your exact rate. No surprises.", "Move the slider, pick a term and see an estimate. Your own rate may be different."], (text) => page("clearpath.example/calculator", plain({ tone: "cream", title: "What would a loan cost you?", text, cta: "Try the calculator", fine: LOAN, art: phone(rate) }))),
   solar: page("clearpath.example/solar", split({ photo: "solar", tone: "navy", title: "Thinking about solar?", text: "Get two or three quotes, ask about tax credits, then see your options for paying for it.", cta: "Check your rate", fine: LOAN })),
 };
 

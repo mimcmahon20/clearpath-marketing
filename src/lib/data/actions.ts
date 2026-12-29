@@ -247,6 +247,9 @@ export const markFixed = (id: string, markedFixed: boolean) => editComment(id, (
 export const replyTo = (id: string, text: string) =>
   editComment(id, (c, tx) => ({ replies: [...c.replies, { at: tx.now, text: text.trim() }] }));
 
+/** An expired ad that no longer runs needs nothing more from anyone. */
+export const markTakenDown = (adId: string) => transact((tx) => tx.put("ads", { ...tx.data.ads[adId], takenDownAt: tx.now }));
+
 /** Starts a new draft from an ad that was approved or rejected before. */
 export function copyToDraft(adId: string, renews: boolean): string {
   return transact((tx) => {

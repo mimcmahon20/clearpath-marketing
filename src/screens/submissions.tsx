@@ -11,12 +11,13 @@ import { TURN_ICON } from "@/components/icons";
 import { Empty } from "@/components/parts";
 import { Shell } from "@/components/shell";
 import { daysUntil, relativeDay, shortDay } from "@/lib/dates";
-import { NEEDS_MARKETER, commentsOn, sentVersion, standing, workingVersion } from "@/lib/derive";
+import { commentsOn, needsMarketer, sentVersion, standing, workingVersion } from "@/lib/derive";
 import { useTourStep } from "@/lib/tour/state";
 import type { Ad, Data } from "@/lib/types";
 
 const TABS = [
-  ["needs", "Needs you", NEEDS_MARKETER],
+  // Also holds approvals that are running out, which stay under Approved too.
+  ["needs", "Needs you", ["draft", "changes"]],
   ["waiting", "With compliance", ["waiting"]],
   ["approved", "Approved", ["approved"]],
   ["rejected", "Rejected", ["rejected"]],
@@ -51,7 +52,7 @@ function happening(data: Data, ad: Ad, now: number): Cell {
       return { text: "Reviewer said it can’t run", small: ad.rejectedReason, icon: TURN_ICON.rejected };
     case "approved": {
       const s = standing(ad, now);
-      return s.canRun ? { text: `Can run until ${shortDay(ad.runsUntil!, now)}`, small: s.tone ? s.text : undefined, tone: s.tone, ...(s.tone ? { smallIcon: TURN_ICON.soon } : {}), icon: TURN_ICON.approved } : { text: `Expired ${shortDay(ad.runsUntil!, now)}`, small: "Take it down or renew it", tone: s.tone, icon: TURN_ICON.rejected };
+      return s.canRun ? { text: `Can run until ${shortDay(ad.runsUntil!, now)}`, small: s.tone ? s.text : undefined, tone: s.tone, ...(s.tone ? { smallIcon: TURN_ICON.soon } : {}), icon: TURN_ICON.approved } : { text: `Expired ${shortDay(ad.runsUntil!, now)}`, small: ad.takenDownAt ? "Taken down" : "Take it down or renew it", tone: s.tone, icon: TURN_ICON.rejected };
     }
   }
 }
@@ -65,7 +66,7 @@ export function Submissions() {
   const tabs = useRef<HTMLDivElement>(null);
 
   const ads = data ? Object.values(data.ads) : [];
-  const groups = TABS.map(([key, label, statuses]) => ({ key, label, ads: ads.filter((a) => (statuses as readonly string[]).includes(a.status)) })).filter((g) => g.key !== "rejected" || g.ads.length || wanted === "rejected");
+  const groups = TABS.map(([key, label, statuses]) => ({ key, label, ads: key === "needs" ? (data ? needsMarketer(data, now) : []) : ads.filter((a) => (statuses as readonly string[]).includes(a.status)) })).filter((g) => g.key !== "rejected" || g.ads.length || wanted === "rejected");
   const tab: Tab = groups.find((g) => g.key === wanted)?.key ?? "needs";
   const group = groups.find((g) => g.key === tab)!;
   const pick = (key: Tab) => router.replace(key === "needs" ? "/marketer" : `/marketer?tab=${key}`, { scroll: false });
@@ -82,7 +83,7 @@ export function Submissions() {
   const rows: TableRow[] = !data
     ? []
     : group.ads.map((ad) => {
-        const expiring = ad.status === "approved" && standing(ad, now).tone;
+        const expiring = ad.status === "approved" && !ad.takenDownAt && standing(ad, now).tone;
         return {
           ad,
           words: (sentVersion(data, ad) ?? workingVersion(data, ad))?.words ?? "",
@@ -98,7 +99,7 @@ export function Submissions() {
       });
 
   const empties = {
-    needs: { title: "Nothing needs you", text: "Drafts and ads that need changes show up here." },
+    needs: { title: "Nothing needs you", text: "Drafts, ads that need changes and approvals that are running out show up here." },
     waiting: { title: "Nothing is with compliance", text: "Ads you send wait here until a reviewer decides." },
     approved: { title: "No approved ads yet", text: "Once a reviewer approves an ad, it shows up here." },
     rejected: { title: "Nothing was rejected", text: "Ads that can’t run show up here with the reason." },
@@ -130,6 +131,7 @@ export function Submissions() {
             <AdTable
               key={tab}
               rows={rows}
+              partners
               first="40%"
               columns={[
                 { head: "What’s happening", width: "30%", plain: true },

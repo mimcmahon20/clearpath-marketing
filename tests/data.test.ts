@@ -59,7 +59,7 @@ describe("sample ads", () => {
   });
 
   it("have words that are in the picture when it shows the whole ad, and are not when they sit beside it", () => {
-    const beside = [LISTING_ID, "fall-rates", "card-review", "card-compare", "kitchen", "wedding", "car-repair", "contactless"];
+    const beside = [LISTING_ID, "fall-rates", "card-review", "card-compare", "kitchen", "wedding", "car-repair", "contactless", "home-repair", "gas-points"];
     for (const v of Object.values(data().versions)) {
       const text = v.fileIds.map((id) => data().files[id].text).join("\n");
       expect([v.id, shownIn(v.words, text)]).toEqual([v.id, beside.includes(v.adId) ? (v.adId === "contactless" ? "some" : "none") : "all"]);
