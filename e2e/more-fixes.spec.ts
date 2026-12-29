@@ -20,6 +20,7 @@ test("a warning becomes a comment in one press", async ({ page }) => {
 
 test("approving over a warning takes a reason, and the record keeps it", async ({ page }) => {
   await page.goto("/review?ad=listing");
+  await expect(page.getByText("Why it matters:")).toBeVisible();
   await page.keyboard.press("a");
   const popup = page.getByRole("dialog", { name: "Why is this OK to run?" });
   await expect(popup.getByText("1 warning is still open")).toBeVisible();
@@ -87,7 +88,7 @@ test("partners can be told apart without taller rows", async ({ page }) => {
   const heights = await rows.evaluateAll((all) => all.map((r) => (r as HTMLElement).offsetHeight));
   expect(Math.max(...heights)).toBeLessThanOrEqual(70);
   const all = await rows.count();
-  await page.getByRole("button", { name: /^From/ }).click();
+  await page.getByRole("combobox", { name: /^From/ }).click();
   await page.getByRole("option", { name: "BestLoanList" }).click();
   await expect(rows.first()).toContainText("BestLoanList");
   expect(await rows.count()).toBeLessThan(all);

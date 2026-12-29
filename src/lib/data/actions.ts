@@ -342,9 +342,9 @@ export function askForFix(adId: string, f: Finding) {
   const { ads } = store.getSnapshot().data!;
   const words = f.source === "words" ? sentVersion(store.getSnapshot().data!, ads[adId])!.words : null;
   const at = words && locate(words, f.quote);
-  const ask = !f.fix ? "Please fix this." : f.fix.after ? `Please change this to “${withBlanks(f.fix.after).trim()}”.` : "Please take these words out.";
+  const ask = !f.fix ? "Please fix this." : f.fix.after ? `Please change this to “${withBlanks(f.fix.after).trim().replace(/\.$/, "")}”.` : "Please take these words out.";
   const where = at ? "" : `It says “${f.quote}”. `;
-  addComment(adId, at ? { kind: "words", quote: words.slice(at.start, at.end), start: at.start } : f.source === "words" ? { kind: "ad" } : { kind: "image" }, `${where}${ask} ${f.why}`, f.id);
+  addComment(adId, at ? { kind: "words", quote: words.slice(at.start, at.end), start: at.start } : f.source === "words" ? { kind: "ad" } : { kind: "image" }, `${where}${ask} Why: ${f.why}`, f.id);
 }
 
 export const removeComment = (id: string) => transact((tx) => tx.drop("comments", id));

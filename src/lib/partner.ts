@@ -32,9 +32,10 @@ export const fromFinding = (f: Finding): Point => ({
 /** A message about an ad, ready to paste into an email to the partner who made it. */
 export function partnerMessage(ad: Ad, points: Point[], now: number, rejected?: string): string {
   const n = points.length;
+  const name = /[“"]/.test(ad.name) ? ad.name : `“${ad.name}”`;
   const list = points.map((p, i) => `${n > 1 ? `${i + 1}. ` : ""}${p.where}:\n${p.text}${p.suggestion ? `\nYou could write: “${p.suggestion.trim()}”` : ""}`);
   const intro = rejected
-    ? `Our compliance team can’t approve “${ad.name}”, so please don’t run it. Their reason:\n${rejected}`
-    : `Please make ${n === 1 ? "this change" : `these ${n} changes`} to “${ad.name}”${ad.launchDate ? ` before it runs on ${shortDay(ad.launchDate, now)}` : " before it runs"}.`;
+    ? `Our compliance team can’t approve ${name}, so please don’t run it. Their reason:\n${rejected}`
+    : `Please make ${n === 1 ? "this change" : `these ${n} changes`} to ${name}${ad.launchDate ? ` before it runs on ${shortDay(ad.launchDate, now)}` : " before it runs"}.`;
   return ["Hi,", intro, ...(rejected && n ? ["They also said:"] : []), ...list, rejected ? "Thank you!" : "Please send the new version back to me. Thank you!"].join("\n\n");
 }

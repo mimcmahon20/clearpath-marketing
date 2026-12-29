@@ -370,9 +370,9 @@ function Changed({ ad, old, version, data }: { ad: Ad; old: Version; version: Ve
 function CheckCard({ ad, version, kept, mine }: { ad: Ad; version: Version; kept: Finding[]; mine: Comment[] }) {
   const fixed = version.findings.length - kept.length;
   return (
-    <section className="cp-card cp-stack" data-tour="kept">
+    <section className="cp-card cp-stack">
       {kept.length ? (
-        <span className="cp-status is-changes">
+        <span className="cp-status is-changes" data-tour="kept">
           <Flag className="cp-i" aria-hidden />
           The marketer kept {kept.length} {kept.length === 1 ? "warning" : "warnings"}
         </span>
@@ -382,9 +382,9 @@ function CheckCard({ ad, version, kept, mine }: { ad: Ad; version: Version; kept
           {fixed ? "The automatic check has nothing left to fix" : "The automatic check found nothing"}
         </span>
       )}
-      {kept.map((f) => (
+      {kept.map((f, i) => (
         <div key={f.id} className="cp-stack app-tight app-warning">
-          <div>
+          <div data-tour={i ? undefined : "kept"}>
           <p>
             <b>{f.title}</b>
           </p>

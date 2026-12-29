@@ -27,6 +27,7 @@ export async function noSidewaysScroll(page: Page) {
 
 /** Approves the open ad with a click or the key. With a warning still open, that takes a reason. */
 export async function approve(page: Page, how: "click" | "key" = "click") {
+  await expect(page.getByText("Your comments", { exact: true })).toBeVisible();
   const warned = await page.getByText(/^The marketer kept \d/).count();
   if (how === "key") await page.keyboard.press("a");
   else await bar(page).getByRole("button", { name: "Approve" }).click();
