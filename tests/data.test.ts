@@ -13,7 +13,6 @@ import { foldTwins } from "@/lib/check/twins";
 import { shownIn } from "@/lib/text";
 
 const data = () => store.getSnapshot().data!;
-const settle = () => new Promise((r) => setTimeout(r, 60));
 
 beforeAll(async () => {
   store.subscribe(() => {});
@@ -115,8 +114,7 @@ describe("sample ads", () => {
 
 it("saves to the browser and loads the same data", async () => {
   const id = send("See if you prequalify.");
-  await settle();
-  expect((await load())!.ads[id]).toEqual(data().ads[id]);
+  await vi.waitFor(async () => expect((await load())!.ads[id]).toEqual(data().ads[id]), 4000);
 });
 
 describe("the queue", () => {
